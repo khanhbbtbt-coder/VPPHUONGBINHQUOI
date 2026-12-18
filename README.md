@@ -9,12 +9,11 @@ Cách dùng, căn cứ phân công, lộ trình và giới hạn: xem [KE-HOACH.
 
 ## Cài đặt (Windows)
 
-1. Cài Python 3.11 trở lên và Google Chrome.
-2. Cài Tesseract OCR có gói tiếng Việt (`vie`) nếu cần đọc bản scan.
-3. Trong thư mục này: `pip install -r requirements.txt` (không cần `playwright install`, công cụ dùng Chrome có sẵn).
-4. Chạy `Khoi-dong.bat` lần đầu. Công cụ tạo lối tắt **Trợ lý phân công văn** ngoài màn hình nền; từ đó chỉ cần bấm lối tắt.
+**Cách thường dùng: bộ cài.** Chạy `TroLyPhanCongVan-CaiDat-<phiên bản>.exe`, bấm Cài đặt. Không cần quyền quản trị, không cần cài Python. Chương trình vào `%LOCALAPPDATA%\Programs\TroLyPhanCongVan`, dữ liệu ở `%LOCALAPPDATA%\TroLyPhanCongVan`; có lối tắt ngoài màn hình nền, trong menu Start, và mục gỡ cài đặt trong Cài đặt Windows. Máy cần Google Chrome; đọc bản scan thì cài thêm Tesseract OCR có gói tiếng Việt.
 
-Dữ liệu (văn bản, quyết định phân công, hồ sơ Chrome) nằm trong `du_lieu/`, thư mục này không được đưa lên kho mã.
+Tạo bộ cài (trên máy có mã nguồn): `pip install -r requirements.txt pyinstaller`, rồi `python dong_goi/dong_goi.py`. Kết quả ở `dong_goi/ket_qua/` (không đưa lên kho mã vì dung lượng lớn). Kiểm thử bộ cài: `python dong_goi/thu_ban_cai.py`.
+
+**Chạy từ mã nguồn:** cài Python 3.11 trở lên, `pip install -r requirements.txt` (không cần `playwright install`, công cụ dùng Chrome có sẵn), rồi chạy `Khoi-dong.bat`. Dữ liệu khi đó nằm trong `du_lieu/`, thư mục này không được đưa lên kho mã.
 
 ## Phát hành phiên bản mới
 

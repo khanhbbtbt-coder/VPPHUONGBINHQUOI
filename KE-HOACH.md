@@ -1,6 +1,54 @@
 # Trợ lý phân công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026
+Cập nhật: 19/12/2026, phiên bản 1.2.0
+
+## 0. Báo cáo đêm 18–19/12/2026 và việc cần làm sáng nay
+
+### Việc bạn làm sáng nay (khoảng 5 phút)
+
+1. Bấm đúp tệp **`C:\Users\Admin\Desktop\TroLyPhanCongVan-CaiDat-1.2.0.exe`** (146 MB), bấm **Cài đặt**, rồi **Mở công cụ**. Không cần quyền quản trị.
+   - Nếu Windows hiện "Windows protected your PC": bấm **More info → Run anyway**. Tệp chưa có chữ ký số nên Windows chưa nhận diện được nhà phát hành.
+   - Nếu phần mềm diệt virus chặn: tệp đóng gói bằng PyInstaller đôi khi bị nhận nhầm; cho phép tệp này hoặc nhờ người phụ trách CNTT kiểm tra.
+2. Trong cửa sổ Chrome của công cụ, **đăng nhập QLVB** (tài khoản, mật khẩu, mã xác nhận do bạn nhập).
+3. Từ đó dùng lối tắt **Trợ lý phân công văn** ngoài màn hình nền hoặc trong menu Start.
+
+Bản cài là bản dùng chính thức từ nay. Bản chạy thử lâu nay (trong thư mục làm việc của phiên Claude) đã được tắt để bộ cài không bị chặn; lối tắt ngoài màn hình nền sẽ được bộ cài thay bằng lối tắt của bản cài.
+
+Bản cài bắt đầu với **dữ liệu trống**: 57 văn bản thử lấy bằng tài khoản Ban, các quyết định thử và danh sách người nhận đã đọc không được chép sang (chúng là dữ liệu thử). Công cụ sẽ tự lấy lại danh sách chờ xử lý ngay sau khi bạn đăng nhập QLVB.
+
+### Đã làm trong đêm
+
+| Việc | Kết quả |
+|---|---|
+| Thiết kế lại giao diện (bản 1.1.0) | Hàng chờ ba cột, Phiếu xử lý văn bản đến, chọn nhiều để giao hàng loạt, phím tắt, Duyệt và điền sẵn |
+| Bộ cài Windows (bản 1.2.0) | Một tệp .exe chứa sẵn Python và thư viện; máy ở phường không cần cài Python. Lối tắt màn hình nền và menu Start, mục gỡ cài đặt trong Cài đặt Windows (gỡ có hỏi giữ hay xóa dữ liệu) |
+| Nhóm **Đôn đốc** | Văn bản đã chuyển mà hạn còn tới 3 ngày hoặc đã quá hạn, kèm câu nhắc đôn đốc đơn vị chủ trì |
+| Trang **Thống kê** trong Excel | Theo từng đơn vị: số văn bản chủ trì, phối hợp, có hạn, đã quá hạn, đã chuyển; dòng tổng |
+| Phát hành lên GitHub | Nhãn v1.0.0, v1.1.0, v1.2.0; bản cài sẽ tự thấy các bản sau |
+
+### Lỗi tìm thấy và đã sửa trong đêm
+
+- Gỡ cài đặt không xóa được thư mục chương trình: lệnh xóa truyền cho cmd.exe bị Python chèn `\"` mà cmd không hiểu. Đã đổi cách gọi và thử lại trên đường dẫn có dấu cách, chữ có dấu.
+- Bộ cài bản đầu gặp lỗi in tiếng Việt khi không có cửa sổ dòng lệnh và để lại hộp lỗi treo; nay lỗi được ghi ra `%TEMP%\TroLyPhanCongVan-CaiDat.log` và báo bằng hộp thoại rồi thoát.
+- Tiến trình canh chừng sau cập nhật (từ bản 1.0.0): không đợi bản cũ thoát hẳn, và tính thời gian chờ theo số lần thử thay vì theo đồng hồ.
+- Ba bài kiểm thử viết cứng số phiên bản nên hỏng khi phát hành bản mới; nay tính theo phiên bản thật, và công cụ phát hành chạy cả kiểm thử cập nhật.
+
+### Kiểm thử cuối cùng (bản 1.2.0)
+
+- Phân đơn vị: 30/30 (phường), 16/16 (Ban). Máy chủ: 39/39. Cập nhật: 14/14.
+- Bộ cài, chạy thật trong thư mục tạm: 16/16, gồm cài, tạo lối tắt tên có dấu, ghi mục gỡ cài đặt (khóa thử, đã xóa), bản đã cài đọc PDF và DOCX, xuất Excel, tự lấy từ trang giả, **tự cập nhật lên bản giả 1.2.1 rồi quay lại**, gỡ cài đặt giữ và xóa dữ liệu, từ chối cài đè vào thư mục lạ.
+- Chưa thử được: cửa sổ cài đặt (giao diện Tk) khi bấm đúp, vì cần người bấm; phần đó dùng chung hàm cài đặt đã thử.
+
+### Còn lại, cần bạn hoặc tài khoản phường
+
+- **Gắn người nhận QLVB theo tài khoản UBND phường** (mục Đơn vị và cài đặt) sau khi đăng nhập bằng tài khoản phường; tài khoản Ban chỉ thấy cá nhân trong Ban.
+- Ô **liên thông nội bộ** trong hộp chuyển: chưa làm, cần tài khoản phường để xem cấu trúc.
+- **Xác nhận nhiệm vụ 11 đơn vị**, nhất là 7 đầu mối đang dùng từ khóa đặt tạm.
+- **Tesseract** (đọc bản scan) không có trong bộ cài; máy nào cần thì cài riêng.
+- Bật **xác thực hai lớp** cho tài khoản GitHub khanhbbtbt-coder: ai nắm tài khoản là phát hành được bản cập nhật cho mọi máy đã cài.
+- Hỏi người phụ trách CNTT phường trước khi cài trên máy cơ quan (Công văn 356 không cho cài phần mềm ngoài danh mục được duyệt).
+
+Trong đêm, tôi không đăng nhập QLVB, không bấm Chuyển hay nút gửi nào trên QLVB, không đọc nội dung công văn thật và không tải mã lạ về máy; thứ duy nhất tải về là PyInstaller (đã được bạn cho phép) cùng các gói phụ của nó, trong đó có setuptools.
 
 ## 1. Nguyên tắc
 
@@ -15,10 +63,10 @@ Bấm lối tắt **Trợ lý phân công văn** ngoài màn hình nền. Công 
 1. bật máy chủ nội bộ (cửa sổ dòng lệnh thu nhỏ, đóng cửa sổ đó là tắt công cụ);
 2. mở một cửa sổ Chrome riêng gồm thẻ QLVB và thẻ công cụ;
 3. cứ 10 phút (đổi được: 5 đến 60 phút) tự lấy danh sách văn bản chờ xử lý, và lấy ngay khi bạn bấm **Lấy văn bản mới**. Việc đọc diễn ra trên **một thẻ QLVB riêng của công cụ**; thẻ QLVB bạn đang làm việc không bị đụng tới;
-4. chấm đề xuất đơn vị chủ trì, phối hợp; văn bản mới hiện ngay ở mục Duyệt phân công, kèm thông báo trên màn hình nếu bạn bấm **Bật thông báo**;
+4. chấm đề xuất đơn vị chủ trì, phối hợp; văn bản mới hiện ngay ở mục Hàng chờ, kèm thông báo trên màn hình nếu bạn bấm **Bật thông báo**;
 5. đối chiếu với số trên menu QLVB. Khi đọc đủ, văn bản bạn đã duyệt mà không còn trong danh sách chờ xử lý được tự chuyển sang **Đã chuyển**; văn bản chưa duyệt mà biến mất được xếp vào **Xử lý trên QLVB, không qua công cụ**; văn bản bị trả lại quay về chờ duyệt.
 
-Muốn công cụ tự bật khi đăng nhập Windows: mục **Đơn vị và từ khóa**, phần **Tự động**.
+Muốn công cụ tự bật khi đăng nhập Windows: mục **Đơn vị và cài đặt**, phần **Tự động và phiên bản**.
 
 Việc duy nhất bạn phải làm bằng tay: **đăng nhập QLVB** khi công cụ báo "QLVB đang chờ đăng nhập". Tài khoản, mật khẩu và mã xác nhận là của bạn, công cụ không nhập thay.
 
@@ -37,7 +85,7 @@ Sau khi duyệt: bấm **Chép ý kiến**, dán vào ô ý kiến khi chuyển 
 - ghi ý kiến chuyển (có hạn, nếu có) vào ô ý kiến;
 - **dừng lại**. Bạn xem lại và **tự bấm Chuyển**. Công cụ không bao giờ bấm Chuyển hay Lưu ý kiến.
 
-Thiết lập một lần: lần đầu bấm Điền sẵn, công cụ đọc danh sách người nhận trong hộp chuyển của tài khoản đang dùng. Vào mục **Đơn vị và từ khóa**, ở mỗi đơn vị chọn **Người nhận trên QLVB** tương ứng rồi bấm **Lưu từ khóa**. Đơn vị chưa gắn thì lần đó bạn chọn tay.
+Thiết lập một lần: lần đầu bấm Điền sẵn, công cụ đọc danh sách người nhận trong hộp chuyển của tài khoản đang dùng. Vào mục **Đơn vị và cài đặt**, ở mỗi đơn vị chọn **Người nhận trên QLVB** tương ứng rồi bấm **Lưu thay đổi**. Đơn vị chưa gắn thì lần đó bạn chọn tay.
 
 Danh sách người nhận **phụ thuộc tài khoản QLVB**. Tài khoản Ban hiện chỉ thấy chính Ban và 13 cá nhân trong Ban, không thấy các phòng của phường. Khi đổi sang tài khoản UBND phường, bấm Điền sẵn một lần để công cụ đọc danh sách mới, rồi gắn lại.
 
@@ -47,7 +95,7 @@ Trên QLVB, công cụ chỉ điều hướng danh sách: bấm menu Văn bản 
 
 ### Cập nhật phiên bản
 
-Mục **Đơn vị và từ khóa → Phiên bản**: xem phiên bản đang dùng, bấm **Kiểm tra phiên bản mới**, hoặc **Quay lại phiên bản trước**. Công cụ tự kiểm tra 6 giờ một lần (tắt được). Khi có bản mới, đầu trang hiện thanh **Có phiên bản mới… Cập nhật ngay**.
+Mục **Đơn vị và cài đặt → Tự động và phiên bản**: xem phiên bản đang dùng, bấm **Kiểm tra phiên bản mới**, hoặc **Quay lại phiên bản trước**. Công cụ tự kiểm tra 6 giờ một lần (tắt được). Khi có bản mới, đầu trang hiện thanh **Có phiên bản mới… Cập nhật ngay**.
 
 Cách cập nhật an toàn:
 - chỉ đọc tệp công khai trên kho GitHub của công cụ; không gửi văn bản, quyết định hay cấu hình nào của bạn;
@@ -68,7 +116,7 @@ Dữ liệu và cấu hình của bạn nằm riêng (`du_lieu/`, trong đó `du
 | **UBND phường Bình Quới** (mặc định) | Văn phòng HĐND và UBND, P. KTHTĐT, P. VHXH, Ban QLDA, TT PVHCC, TT CƯDVC, Trạm Y tế, Công an, BCH Quân sự, các trường, MTTQ | Điều 15 NĐ 150/2025 (sửa bởi NĐ 370/2025); QĐ 565/QĐ-UBND ngày 07/5/2026; bảy đầu mối cuối dùng từ khóa đặt tạm |
 | Ban QLDA ĐTXD phường (phụ) | P. HCTH, P. KH-TC, P. QLCTXD, P. BT&PTQĐ | QĐ 08/QĐ-BQLDA-HCTH ngày 28/5/2026 |
 
-Đổi hồ sơ ở mục **Đơn vị và từ khóa**. Mỗi hồ sơ có danh sách văn bản, từ khóa và tiền lệ riêng (`du_lieu/phuong`, `du_lieu/ban`). Tài khoản QLVB đăng nhập trong cửa sổ Chrome phải là của đơn vị đúng với hồ sơ.
+Đổi hồ sơ ở mục **Đơn vị và cài đặt**. Mỗi hồ sơ có danh sách văn bản, từ khóa và tiền lệ riêng (`du_lieu/phuong`, `du_lieu/ban`). Tài khoản QLVB đăng nhập trong cửa sổ Chrome phải là của đơn vị đúng với hồ sơ.
 
 Hiện đang thử bằng **tài khoản QLVB của Ban**, nhưng chấm theo đơn vị của phường. Khi chuyển sang tài khoản UBND phường: đăng xuất tài khoản Ban trong cửa sổ Chrome của công cụ, đăng nhập tài khoản phường; nên xóa 57 văn bản thử để danh sách và tiền lệ chỉ còn văn bản của phường.
 
@@ -77,7 +125,7 @@ Hiện đang thử bằng **tài khoản QLVB của Ban**, nhưng chấm theo đ
 | Bước | Việc | Điều kiện để qua bước sau |
 |---|---|---|
 | 1. Chạy song song, 5 ngày làm việc | Vẫn phân như cũ, đồng thời xem đề xuất của công cụ | Đếm số đề xuất phải sửa, nhất là nhóm "rõ" |
-| 2. Chỉnh từ khóa | Sửa ở mục Đơn vị và từ khóa; xác nhận nhiệm vụ của 7 đầu mối đang đặt tạm | Nhóm "rõ" gần như không phải sửa |
+| 2. Chỉnh từ khóa | Sửa ở mục Đơn vị và cài đặt; xác nhận nhiệm vụ của 7 đầu mối đang đặt tạm | Nhóm "rõ" gần như không phải sửa |
 | 3. Chuyển sang tài khoản UBND phường | Dùng hằng ngày | Ổn định 2 tuần |
 | 4. Điền sẵn trên QLVB | Đã làm và thử trên hộp chuyển thật ngày 19/12/2026 (chế độ chặn gửi). Còn: gắn người nhận theo tài khoản phường; ô liên thông nội bộ | Có tài khoản UBND phường |
 | 5. API chính thức | Xin đơn vị vận hành QLVB cấp API hoặc xác nhận cách đọc hiện tại | Văn bản đồng ý của đơn vị vận hành và người phụ trách CNTT phường |

@@ -7,6 +7,8 @@ DG = os.path.dirname(os.path.abspath(__file__))
 G = os.path.dirname(DG)
 sys.path.insert(0, G)
 import phat_hanh  # noqa: E402
+from phien_ban import PHIEN_BAN as V0  # noqa: E402
+V1 = ".".join(V0.split(".")[:2] + [str(int(V0.split(".")[2]) + 1)])  # bản giả kế tiếp
 
 BO_CAI = sorted(glob.glob(os.path.join(DG, "ket_qua", "TroLyPhanCongVan-CaiDat-*.exe")))[-1]
 T = tempfile.mkdtemp(prefix="tlcv_bc_")
@@ -20,8 +22,8 @@ def kt(ten, dk):
     print("ĐẠT " if dk else "HỎNG", ten)
 
 
-def cai(thu_muc):
-    return subprocess.run([BO_CAI, "--tu-dong", "--kiem-thu", "--thu-muc", thu_muc], timeout=300).returncode
+def cai(thu_muc, them=()):
+    return subprocess.run([BO_CAI, "--tu-dong", "--kiem-thu", "--thu-muc", thu_muc, *them], timeout=300).returncode
 
 
 def goi(m, d, b=None, h=None):
@@ -61,10 +63,32 @@ srv = None
 try:
     P = os.path.join(T, "Programs", "TroLyPhanCongVan")
     t0 = time.time()
-    ma = cai(P)
+    LT = os.path.join(T, "loi_tat")
+    ma = cai(P, ["--thu-loi-tat", LT])
     kt(f"bộ cài chạy xong ({time.time() - t0:.0f} giây)", ma == 0 and os.path.exists(os.path.join(P, "TroLyPhanCongVan.exe")))
     kt("có Python đóng gói, mã công cụ cạnh .exe, ghi phiên bản bộ cài",
-       os.path.isdir(os.path.join(P, "_internal")) and os.path.exists(os.path.join(P, "may_chu.py")) and open(os.path.join(P, "ban_cai_dat.txt")).read().strip() == "1.1.0")
+       os.path.isdir(os.path.join(P, "_internal")) and os.path.exists(os.path.join(P, "may_chu.py")) and open(os.path.join(P, "ban_cai_dat.txt")).read().strip() == V0)
+    lnk = os.path.join(LT, "Trợ lý phân công văn.lnk")
+    ok_lt = os.path.exists(lnk)
+    if ok_lt:
+        import win32com.client
+        tam = os.path.join(T, "kt.lnk"); shutil.copy2(lnk, tam)  # WshShortcut không đọc được tên có dấu
+        sc = win32com.client.Dispatch("WScript.Shell").CreateShortcut(tam)
+        ok_lt = os.path.normcase(sc.TargetPath) == os.path.normcase(os.path.join(P, "TroLyPhanCongVan.exe")) and sc.WindowStyle == 7
+    kt("bộ cài tạo được lối tắt (tên có dấu), trỏ đúng tệp .exe", ok_lt)
+    import winreg
+    try:
+        k = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\TroLyPhanCongVan-KiemThu\Uninstall")
+        ok_dk = winreg.QueryValueEx(k, "DisplayName")[0] == "Trợ lý phân công văn" and "--go-cai-dat" in winreg.QueryValueEx(k, "UninstallString")[0]
+        winreg.CloseKey(k)
+    except OSError:
+        ok_dk = False
+    for kh in (r"Software\TroLyPhanCongVan-KiemThu\Uninstall", r"Software\TroLyPhanCongVan-KiemThu"):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, kh)
+        except OSError:
+            pass
+    kt("bộ cài ghi được mục gỡ cài đặt (khóa thử, đã xóa)", ok_dk)
     # trang giả, tệp thử
     dl = os.path.join(T, "du_lieu_nguoi_dung")
     shutil.copy2(os.path.join(G, "cau_hinh", "don_vi_phuong.json"), os.path.join(T, "dv.json"))
@@ -81,7 +105,7 @@ try:
         raise SystemExit
     H = {"X-Khoa": K}
     J = lambda d: json.loads(goi("GET", d, h=H)[1])
-    kt("đúng phiên bản 1.1.0", J("/api/thiet-lap")["phien_ban"] == "1.1.0")
+    kt(f"đúng phiên bản {V0}", J("/api/thiet-lap")["phien_ban"] == V0)
     import docx, pymupdf
     d = docx.Document(); [d.add_paragraph(x) for x in ("SỞ XÂY DỰNG", "Số: 77/SXD-TTr", "V/v tăng cường quản lý trật tự xây dựng", "Thành phố Hồ Chí Minh, ngày 10 tháng 12 năm 2026", "Kính gửi: các phường.", "Đề nghị báo cáo trước ngày 25/12/2026.")]
     b = io.BytesIO(); d.save(b)
@@ -102,18 +126,20 @@ try:
     s, x = goi("GET", "/api/xuat", h=H)
     kt("xuất Excel bằng thư viện đóng gói", s == 200 and x[:2] == b"PK")
     # tự cập nhật trên bản đã cài: bản giả 1.1.1 chép từ chính bản đã cài
-    v = os.path.join(S, "v1.1.1")
+    v = os.path.join(S, "v" + V1)
     for rr in phat_hanh.danh_sach_tep(P):
         dd = os.path.join(v, *rr.split("/")); os.makedirs(os.path.dirname(dd), exist_ok=True); shutil.copy2(os.path.join(P, *rr.split("/")), dd)
-    phat_hanh.ghi_phien_ban(v, "1.1.1")
-    phat_hanh.tao_ban_ke(v, "1.1.1", "Bản thử trên bản cài")
+    phat_hanh.ghi_phien_ban(v, V1)
+    phat_hanh.tao_ban_ke(v, V1, "Bản thử trên bản cài")
     os.makedirs(os.path.join(S, "main")); shutil.copy2(os.path.join(v, "cap_nhat.json"), os.path.join(S, "main", "cap_nhat.json"))
     s, b2 = goi("POST", "/api/cap-nhat", json.dumps({"hanh_dong": "ap_dung"}).encode(), H)
     K2 = khoa(90, K)
-    kt("bản đã cài tự cập nhật lên 1.1.1 và tự khởi động lại", s == 200 and K2 and json.loads(goi("GET", "/api/thiet-lap", h={"X-Khoa": K2})[1])["phien_ban"] == "1.1.1")
+    kt(f"bản đã cài tự cập nhật lên {V1} và tự khởi động lại", s == 200 and K2 and json.loads(goi("GET", "/api/thiet-lap", h={"X-Khoa": K2})[1])["phien_ban"] == V1)
+    if not K2:
+        raise SystemExit("Không thấy bản đã cập nhật chạy lên; dừng các mục sau.")
     goi("POST", "/api/cap-nhat", json.dumps({"hanh_dong": "quay_lai"}).encode(), {"X-Khoa": K2})
     K3 = khoa(90, K2)
-    kt("bản đã cài quay lại 1.1.0", K3 and json.loads(goi("GET", "/api/thiet-lap", h={"X-Khoa": K3})[1])["phien_ban"] == "1.1.0")
+    kt(f"bản đã cài quay lại {V0}", K3 and json.loads(goi("GET", "/api/thiet-lap", h={"X-Khoa": K3})[1])["phien_ban"] == V0)
     time.sleep(2)
     kt("tiến trình canh chừng chạy được bằng --chay-tep của bản đóng gói", not os.path.exists(os.path.join(P, "_cap_nhat_loi.txt")))
     tat_may_chu(); srv.kill(); srv = None; time.sleep(1.5)

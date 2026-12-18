@@ -31,6 +31,8 @@ def doi_so(ten):
 
 THU_MUC = doi_so("--thu-muc") or os.path.join(LAD, "Programs", MA)
 KIEM_THU = "--kiem-thu" in sys.argv
+THU_LOI_TAT = doi_so("--thu-loi-tat")  # kiểm thử: tạo lối tắt vào thư mục này, ghi vào khóa đăng ký thử
+KHOA_GO = rf"Software\{MA}-KiemThu\Uninstall" if THU_LOI_TAT else rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{MA}"
 EXE = os.path.join(THU_MUC, f"{MA}.exe")
 
 
@@ -55,7 +57,7 @@ def tao_lnk(thu_muc_dich):
 
 def dang_ky_go_cai_dat():
     import winreg
-    k = winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{MA}")
+    k = winreg.CreateKey(winreg.HKEY_CURRENT_USER, KHOA_GO)
     kb = sum(os.path.getsize(os.path.join(g, t)) for g, _, ts in os.walk(THU_MUC) for t in ts) // 1024
     for ten, gia_tri in (("DisplayName", TEN), ("DisplayVersion", PHIEN_BAN), ("DisplayIcon", EXE), ("InstallLocation", THU_MUC),
                          ("UninstallString", f'"{EXE}" --go-cai-dat')):
@@ -83,6 +85,10 @@ def cai(bao=print):
             z.extract(m, THU_MUC)
             if i % 200 == 0 or i == len(ds):
                 bao(f"Đang chép tệp {i}/{len(ds)}…")
+    if KIEM_THU and THU_LOI_TAT:
+        os.makedirs(THU_LOI_TAT, exist_ok=True)
+        tao_lnk(THU_LOI_TAT)
+        dang_ky_go_cai_dat()
     if not KIEM_THU:
         bao("Đang tạo lối tắt…")
         import win32com.client
