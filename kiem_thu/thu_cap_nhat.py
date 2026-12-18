@@ -36,6 +36,7 @@ def chep_chuong_trinh(dich):
         d = os.path.join(dich, *r.split("/"))
         os.makedirs(os.path.dirname(d), exist_ok=True)
         shutil.copy2(os.path.join(G, *r.split("/")), d)
+    phat_hanh.ghi_phien_ban(dich, "1.0.0")  # bài thử luôn coi bản sao là 1.0.0, không phụ thuộc phiên bản thật
 
 
 def lam_phien_ban(v, sua=None):
@@ -68,6 +69,8 @@ http.server.SimpleHTTPRequestHandler.log_message = lambda *a, **k: None  # khôn
 threading.Thread(target=may.serve_forever, daemon=True).start()
 NGUON = f"http://127.0.0.1:{may.server_address[1]}"
 os.environ["TLCV_NGUON_CAP_NHAT"] = NGUON
+import phien_ban  # noqa: E402
+phien_ban.PHIEN_BAN = "1.0.0"  # trước khi nạp cap_nhat, để so phiên bản như bản sao 1.0.0
 import cap_nhat  # noqa: E402  (đọc NGUON lúc nạp)
 
 CONG = 8797

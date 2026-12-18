@@ -7,3 +7,8 @@ __pycache__/
 *.tam.lnk
 cau_hinh/logo.ico
 *.log
+
+# Kết quả đóng gói bộ cài (tệp lớn, không đưa lên kho mã)
+dong_goi/_xay/
+dong_goi/ket_qua/
+*.spec

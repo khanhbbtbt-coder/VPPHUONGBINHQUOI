@@ -43,7 +43,8 @@ try:
     ty="Đăng ký tham gia chương trình bình chọn công trình tiêu biểu quý "
     J("/api/bang",{"dong":[{"trich_yeu":ty+"I"}]}); a=ds()[-1]; J("/api/duyet",{"ds":[{"id":a["id"],"chu_tri":"CUDVC"}]}); J("/api/bang",{"dong":[{"trich_yeu":ty+"II"}]})
     kt("học từ quyết định trước",a["dx"]["muc"]=="thieu" and ds()[-1]["dx"]["chu_tri"]=="CUDVC")
-    w=openpyxl.load_workbook(io.BytesIO(goi("GET","/api/xuat",h=K)[1])).active; o=[c for r in w.iter_rows() for c in r if str(c.value).startswith("=HYP")]
+    wb=openpyxl.load_workbook(io.BytesIO(goi("GET","/api/xuat",h=K)[1])); w=wb.active; tk=wb["Thống kê"] if "Thống kê" in wb.sheetnames else None
+    kt("Excel có trang Thống kê theo đơn vị, có dòng tổng",tk is not None and tk.cell(1,1).value=="Đơn vị" and tk.cell(tk.max_row,1).value=="Tổng" and tk.cell(tk.max_row,2).value==w.max_row-1); o=[c for r in w.iter_rows() for c in r if str(c.value).startswith("=HYP")]
     kt("Excel: đủ dòng, không chạy công thức lạ",w.max_row==3 and o and o[0].data_type=="s")
     J("/api/trang-thai",{"ids":[1],"trang_thai":"xoa"}); kt("xóa thì xóa cả tệp sao",len(os.listdir(t+"/tep"))==1)
     dv=json.loads(goi("GET","/api/ds",h=K)[1])["don_vi"]; dv[5]["linh_vuc"][0]["tu_khoa"].append("phổ biến kế hoạch tháng"); dv[5]["da_xac_nhan"]=True; dv[5]["ten"]="Đổi tên"; J("/api/don-vi",{"don_vi":dv})

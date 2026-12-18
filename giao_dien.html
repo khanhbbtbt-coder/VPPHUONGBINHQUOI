@@ -277,18 +277,19 @@ const conMo=c=>c.trang_thai==="cho"||c.trang_thai==="duyet";
 const gap=c=>conMo(c)&&(c.khan||(han(c)&&ngay_con(han(c))<=3));
 const quaHan=c=>conMo(c)&&han(c)&&ngay_con(han(c))<0;
 const loc={cho:c=>c.trang_thai==="cho",gap,qua_han:quaHan,hom_nay:c=>c.qd&&(c.qd.luc||"").startsWith(homnay()),xem:c=>c.trang_thai==="cho"&&c.dx.muc==="xem",thieu:c=>c.trang_thai==="cho"&&c.dx.muc==="thieu",
- duyet:c=>c.trang_thai==="duyet",xong:c=>c.trang_thai==="xong",ngoai:c=>c.trang_thai==="ngoai"};
+ duyet:c=>c.trang_thai==="duyet",xong:c=>c.trang_thai==="xong",ngoai:c=>c.trang_thai==="ngoai",
+ don_doc:c=>c.trang_thai==="xong"&&han(c)&&ngay_con(han(c))<=3&&ngay_con(han(c))>=-30};
 const trongNhom=(c,k=nhom)=>loc[k]?loc[k](c):c.trang_thai==="cho"&&c.dx.chu_tri===k;
 const dem=k=>S.ds.filter(c=>trongNhom(c,k)).length;
 function dsHien(){const t=bd(tim);const L=S.ds.filter(c=>trongNhom(c)&&(!t||bd([so(c),c.trich_yeu,c.co_quan].join(" ")).includes(t)));
  const hh=c=>han(c)||"9999";
  return L.sort(sapXep==="moi"?(a,b)=>b.id-a.id:sapXep==="noi"?(a,b)=>bd(a.co_quan).localeCompare(bd(b.co_quan))||a.id-b.id:(a,b)=>(!!gap(b)-!!gap(a))||(hh(a)<hh(b)?-1:hh(a)>hh(b)?1:a.id-b.id))}
-const TEN_NHOM={cho:"Chờ duyệt",gap:"Khẩn hoặc sắp hết hạn",qua_han:"Quá hạn",hom_nay:"Duyệt hôm nay",xem:"Cần xem lại",thieu:"Chưa đủ căn cứ",duyet:"Chờ chuyển trên QLVB",xong:"Đã chuyển",ngoai:"Xử lý ngoài công cụ"};
+const TEN_NHOM={cho:"Chờ duyệt",gap:"Khẩn hoặc sắp hết hạn",qua_han:"Quá hạn",hom_nay:"Duyệt hôm nay",xem:"Cần xem lại",thieu:"Chưa đủ căn cứ",duyet:"Chờ chuyển trên QLVB",xong:"Đã chuyển",ngoai:"Xử lý ngoài công cụ",don_doc:"Đôn đốc: đã chuyển, sắp hoặc quá hạn"};
 function nut(k,t){return h("button",{"aria-pressed":String(nhom===k),onclick:()=>{nhom=k;chon=null;daChon.clear();ve()}},h("span",{},t),h("span",{class:"so-lieu"},String(dem(k))))}
 function ve(){if($("#duyet").hidden)return;
  $("#ray").replaceChildren(h("h3",{},"Cần xử lý"),nut("cho","Chờ duyệt"),nut("gap","Khẩn, sắp hết hạn"),nut("xem","Cần xem lại"),nut("thieu","Chưa đủ căn cứ"),
   h("h3",{},"Theo đơn vị đề xuất"),...dvChinh().map(d=>nut(d.ma,d.ngan)),
-  h("h3",{},"Đã quyết định"),nut("duyet","Chờ chuyển trên QLVB"),nut("xong","Đã chuyển"),nut("ngoai","Xử lý ngoài công cụ"),
+  h("h3",{},"Đã quyết định"),nut("duyet","Chờ chuyển trên QLVB"),nut("xong","Đã chuyển"),nut("don_doc","Đôn đốc"),nut("ngoai","Xử lý ngoài công cụ"),
   (()=>{const n=S.dv.filter(d=>!d.da_xac_nhan).length;return n?h("p",{class:"nho",style:"margin:18px 16px 0"},`${n} đơn vị chưa được xác nhận nhiệm vụ. `,h("a",{href:"#",onclick:e=>{e.preventDefault();tab("dv")}},"Xác nhận")):null})());
  veGiua();veCt()}
 function oHan(c){const H=han(c),r=[];if(c.khan&&conMo(c))r.push(h("span",{class:"khan"},ic("co"),c.khan.charAt(0)+c.khan.slice(1).toLowerCase()));
@@ -355,6 +356,7 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K=$("#ct");if(!c){K.replaceChi
   ...c.canh_bao.filter(t=>!t.startsWith("Chỉ có trích yếu")).map(t=>h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},t))),
   c.don_thu&&h("div",{class:"canh-bao do"},ic("chu_y"),h("span",{},"Có dấu hiệu là đơn thư của công dân. Xem bản gốc trước khi chuyển.")),
   c.trang_thai==="ngoai"&&h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},"Văn bản không còn trong danh sách chờ xử lý trên QLVB, có thể đã được xử lý trực tiếp trên QLVB. Nếu bị trả lại, công cụ tự đưa về chờ duyệt.")),
+  loc.don_doc(c)&&h("div",{class:"canh-bao do"},ic("dong_ho"),h("span",{},`Đã chuyển; hạn ${vn(han(c))} `+(ngay_con(han(c))<0?`đã quá ${-ngay_con(han(c))} ngày`:ngay_con(han(c))===0?"là hôm nay":`còn ${ngay_con(han(c))} ngày`)+`. Cần đôn đốc ${dv(c.qd.chu_tri).ten}.`)),
   c.qd&&c.qd.tu_dong_xong&&h("div",{class:"canh-bao"},ic("dung"),h("span",{},"Công cụ tự đánh dấu đã chuyển lúc "+c.qd.tu_dong_xong.replace("T"," ").slice(0,16)+", vì văn bản không còn trong danh sách chờ xử lý trên QLVB.")),
   c.viec.length?h("div",{class:"khoi"},h("h3",{},"Việc cần làm, trích từ văn bản"),h("ul",{class:"vb"},c.viec.map(v=>h("li",{},v)))):null,
   c.cau_han&&c.cau_han!=="Hạn lấy từ danh sách QLVB"?h("div",{class:"khoi"},h("h3",{},"Câu nêu hạn"),h("p",{class:"vb",style:"margin:0"},c.cau_han),c.han_khac.length?h("p",{class:"nho"},"Mốc khác trong văn bản: "+c.han_khac.map(vn).join(", ")):null):null,

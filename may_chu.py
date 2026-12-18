@@ -13,7 +13,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
-from datetime import datetime
+from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -764,6 +764,28 @@ def xuat_excel():
     ws.page_setup.orientation, ws.page_setup.paperSize, ws.page_setup.fitToHeight = "landscape", 9, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.print_title_rows = "1:1"
+    # Thống kê theo đơn vị: số văn bản chủ trì, phối hợp, có hạn, đã quá hạn, đã chuyển
+    tk = wb.create_sheet("Thống kê")
+    tk.append(["Đơn vị", "Chủ trì", "Phối hợp", "Có hạn", "Đã quá hạn", "Đã chuyển trên QLVB"])
+    hn, tong = date.today().isoformat(), [0, 0, 0, 0, 0]
+    for ma, t in ten.items():
+        ct = [d for d in ds if d["qd"]["chu_tri"] == ma]
+        ph = sum(1 for d in ds if ma in d["qd"]["phoi_hop"])
+        if not ct and not ph:
+            continue
+        co_han = [d for d in ct if d["qd"]["han"]]
+        dong = [len(ct), ph, len(co_han), sum(1 for d in co_han if d["qd"]["han"] < hn), sum(1 for d in ct if d["trang_thai"] == "xong")]
+        tong = [a + b for a, b in zip(tong, dong)]
+        tk.append([t, *dong])
+    tk.append(["Tổng", *tong])
+    for o in tk[1]:
+        o.font, o.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F4E5F")
+    for o in tk[tk.max_row]:
+        o.font = Font(bold=True)
+    tk.column_dimensions["A"].width = 44
+    for c in "BCDEF":
+        tk.column_dimensions[c].width = 14
+    tk.freeze_panes = "A2"
     b = io.BytesIO()
     wb.save(b)
     return b.getvalue()
