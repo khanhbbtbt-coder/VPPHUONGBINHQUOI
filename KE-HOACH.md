@@ -22,6 +22,12 @@ Muốn công cụ tự bật khi đăng nhập Windows: mục **Đơn vị và t
 
 Việc duy nhất bạn phải làm bằng tay: **đăng nhập QLVB** khi công cụ báo "QLVB đang chờ đăng nhập". Tài khoản, mật khẩu và mã xác nhận là của bạn, công cụ không nhập thay.
 
+Màn hình **Hàng chờ** gồm ba phần: cột nhóm bên trái (chờ duyệt, khẩn, theo đơn vị đề xuất, đã quyết định), danh sách văn bản ở giữa (dải số liệu ở trên, sắp xếp theo hạn, ngày nhận hoặc nơi gửi) và **Phiếu xử lý văn bản đến** bên phải. Trích yếu hiện bằng phông của văn bản hành chính để dễ đọc như bản giấy.
+
+Xử lý nhiều văn bản một lần: tích ô ở đầu dòng (hoặc bấm **Chọn các mục khớp rõ**), rồi **Duyệt theo đề xuất** hoặc **Giao chủ trì cho** một đơn vị.
+
+Phím tắt (bấm `?` để xem): `↑` `↓` đổi văn bản, `1` đến `9` chọn đơn vị chủ trì, `Ctrl+Enter` duyệt, `X` đánh dấu chọn, `/` tìm, `Esc` bỏ chọn. Nút **Duyệt và điền sẵn** duyệt rồi mở luôn hộp chuyển trên QLVB.
+
 Sau khi duyệt: bấm **Chép ý kiến**, dán vào ô ý kiến khi chuyển trên QLVB. Không cần bấm **Đã chuyển trên QLVB** nữa: lần tự lấy kế tiếp công cụ tự nhận biết. Cuối ngày bấm **Xuất Excel**.
 
 ### Điền sẵn trên QLVB

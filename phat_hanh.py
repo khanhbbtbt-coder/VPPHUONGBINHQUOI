@@ -63,7 +63,8 @@ def main():
     ap.add_argument("ghi_chu", help="Thay đổi trong phiên bản này (người dùng sẽ thấy)")
     ap.add_argument("--ban-cai-toi-thieu", default="", help="Bộ cài tối thiểu, khi bản mới cần thư viện mới")
     ap.add_argument("--khong-day", action="store_true", help="Không đẩy lên GitHub")
-    ap.add_argument("--bo-kiem-thu", action="store_true", help="Bỏ qua kiểm thử (không nên)")
+    ap.add_argument("--bo-kiem-thu", action="store_true", help="Bỏ qua kiểm thử (chỉ khi vừa chạy đủ kiểm thử)")
+    ap.add_argument("--mo-ta", default="", help="Mô tả chi tiết thêm vào commit")
     a = ap.parse_args()
     sys.path.insert(0, GOC)
     from phien_ban import PHIEN_BAN
@@ -82,7 +83,7 @@ def main():
     ghi_phien_ban(GOC, a.phien_ban)
     bk = tao_ban_ke(GOC, a.phien_ban, a.ghi_chu, a.ban_cai_toi_thieu)
     git("add", "-A")
-    git("commit", "-q", "-m", f"Phát hành {a.phien_ban}: {a.ghi_chu}")
+    git("commit", "-q", "-m", f"Phát hành {a.phien_ban}: {a.ghi_chu}" + (f"\n\n{a.mo_ta}" if a.mo_ta else ""))
     git("tag", "-a", f"v{a.phien_ban}", "-m", f"Phiên bản {a.phien_ban}: {a.ghi_chu}")
     print(f"Đã commit và gắn nhãn v{a.phien_ban} ({len(bk['tep'])} tệp).")
     if a.khong_day:
