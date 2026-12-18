@@ -52,6 +52,8 @@ input,select,textarea{border:1px solid #b5c0c5;border-radius:6px;padding:6px 8px
 .nho{font-size:13px;color:var(--nhat)}
 .luu-y{background:var(--vang-nhat);color:var(--vang);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:14px}
 .luu-y.loi{background:var(--son-nhat);color:var(--son)}
+.bang-cn{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--chinh-nhat);color:var(--chinh);padding:8px 16px;border-bottom:1px solid var(--ke);font-size:14px}
+.bang-cn.loi{background:var(--son-nhat);color:var(--son)}
 .chon{display:grid;grid-template-columns:90px 1fr;gap:8px 12px;align-items:start}
 .chon label.ten{padding-top:6px;font-weight:600;font-size:14px}
 .ph{display:flex;flex-wrap:wrap;gap:6px}
@@ -76,6 +78,7 @@ th{position:sticky;top:0;background:#f4f7f8}
 <header><div class="hieu"><!--LOGO--><div><h1>Trợ lý phân công văn</h1><div class="phu" id="ten-ho-so">PHƯỜNG BÌNH QUỚI</div></div></div>
 <nav><button data-tab="nhap">Nhập công văn</button><button data-tab="duyet">Duyệt phân công</button><button data-tab="dv">Đơn vị và từ khóa</button></nav>
 <span id="tt-keo" class="tt-keo" aria-live="polite"></span><button id="bat-tb" hidden>Bật thông báo</button><button id="keo" class="chinh" hidden>Lấy văn bản mới</button><button id="xuat">Xuất Excel</button></header>
+<div id="bang-cap-nhat" class="bang-cn" role="status" hidden></div>
 <main>
 <div id="nhap" class="trang" hidden>
  <section id="tu-dong" hidden><h2>Tự lấy từ QLVB</h2>
@@ -121,6 +124,17 @@ async function xemKeo(){if(!S.tu_dong)return;try{const k=await(await api("/api/k
  if(lanKeo>=0&&k.lan!==lanKeo){if(k.moi>0){choTai=true;bao(k.thong_diep);thongBao(`Có ${k.moi} văn bản đến mới`,"Mở Trợ lý phân công văn để duyệt.")}else if(k.doi)choTai=true;
   if(k.loai==="can_dang_nhap"&&loaiTruoc!=="can_dang_nhap")thongBao("QLVB cần đăng nhập lại","Đăng nhập ở thẻ QLVB trong cửa sổ Chrome của công cụ.");loaiTruoc=k.loai}lanKeo=k.lan;
  if(choTai&&!document.activeElement?.closest?.("#ct,#dv,#nhap")){choTai=false;await tai()}}catch{}}
+let CN={};
+async function xemCapNhat(){try{CN=await(await api("/api/cap-nhat")).json()}catch{return}const b=$("#bang-cap-nhat");
+ if(CN.loi_lan_truoc){b.hidden=false;b.className="bang-cn loi";b.replaceChildren(h("span",{},CN.loi_lan_truoc),h("button",{onclick:bat(async()=>{await gui("/api/cap-nhat",{hanh_dong:"da_xem_loi"});xemCapNhat()})},"Đã hiểu"));return}
+ if(CN.co_moi&&CN.cho_phep){b.hidden=false;b.className="bang-cn";b.replaceChildren(h("span",{},h("strong",{},`Có phiên bản mới ${CN.moi}`),CN.ngay?` (${CN.ngay})`:"",CN.ghi_chu?": "+CN.ghi_chu:""),
+  CN.can_ban_cai?h("span",{}," Phiên bản này cần tải bộ cài mới trên trang GitHub của công cụ."):h("button",{class:"chinh",onclick:capNhatNgay},"Cập nhật ngay"))}else b.hidden=true}
+async function choKhoiDong(tb){const b=$("#bang-cap-nhat");b.hidden=false;b.className="bang-cn";b.replaceChildren(h("span",{},"Công cụ đang khởi động lại…"));await new Promise(r=>setTimeout(r,3000));
+ for(let i=0;i<90;i++){try{const r=await fetch("/",{cache:"no-store"});if(r.ok){sessionStorage.setItem("tlcv_tb",tb);location.reload();return}}catch{}await new Promise(r=>setTimeout(r,1000))}
+ b.className="bang-cn loi";b.replaceChildren(h("span",{},"Công cụ chưa chạy lại. Bấm lối tắt Trợ lý phân công văn để mở lại."))}
+const capNhatNgay=bat(async()=>{if(!confirm(`Cập nhật lên phiên bản ${CN.moi}? Công cụ khởi động lại trong vài giây. Văn bản, quyết định và cấu hình của bạn được giữ nguyên.`))return;
+ $("#bang-cap-nhat").replaceChildren(h("span",{},"Đang tải và kiểm tra phiên bản mới…"));await gui("/api/cap-nhat",{hanh_dong:"ap_dung"});await choKhoiDong(`Đã cập nhật lên phiên bản ${CN.moi}.`)});
+setInterval(xemCapNhat,60000);
 $("#bat-tb").onclick=async()=>{await Notification.requestPermission();xemKeo()};
 $("#keo").onclick=bat(async()=>{if($("#keo").dataset.mo){await gui("/api/mo-chrome",{});bao("Đang mở lại cửa sổ QLVB. Đăng nhập nếu được hỏi.");await new Promise(r=>setTimeout(r,6000))}await gui("/api/keo",{});await xemKeo()});
 setInterval(xemKeo,5000);
@@ -217,7 +231,12 @@ for(const s of["dragover","drop"])document.addEventListener(s,e=>e.preventDefaul
 async function veCaiDat(){const k=$("#cai-dat");if(!k)return;let t;try{t=await(await api("/api/thiet-lap")).json()}catch{return}
  const ck=h("select",{id:"chu-ky-chon",onchange:bat(async e=>{await gui("/api/thiet-lap",{chu_ky_phut:+e.target.value});bao("Đã lưu. Áp dụng từ lần lấy kế tiếp.");xemKeo()})},...[5,10,15,30,60].map(n=>h("option",{value:String(n)},n+" phút")));ck.value=String(t.chu_ky_phut);
  const kd=h("input",{type:"checkbox",id:"kd",checked:t.khoi_dong_cung_may,disabled:!S.tu_dong,onchange:bat(async e=>{await gui("/api/thiet-lap",{khoi_dong_cung_may:e.target.checked});bao(e.target.checked?"Công cụ sẽ tự bật khi bạn đăng nhập Windows.":"Đã tắt tự bật khi mở máy.")})});
- k.replaceChildren(h("h2",{},"Tự động"),h("p",{},h("label",{for:"chu-ky-chon"},"Tự lấy văn bản từ QLVB mỗi "),ck),h("p",{},h("label",{},kd," Tự bật công cụ khi đăng nhập Windows")),h("p",{class:"nho"},"Mỗi lần tự lấy, công cụ đọc danh sách chờ xử lý ở thẻ QLVB riêng của nó, không đụng thẻ QLVB bạn đang làm việc."))}
+ k.replaceChildren(h("h2",{},"Tự động"),h("p",{},h("label",{for:"chu-ky-chon"},"Tự lấy văn bản từ QLVB mỗi "),ck),h("p",{},h("label",{},kd," Tự bật công cụ khi đăng nhập Windows")),h("p",{class:"nho"},"Mỗi lần tự lấy, công cụ đọc danh sách chờ xử lý ở thẻ QLVB riêng của nó, không đụng thẻ QLVB bạn đang làm việc."),
+  h("h2",{},"Phiên bản"),h("p",{},"Đang dùng phiên bản ",h("strong",{},t.phien_ban),CN.luc?` · kiểm tra lần cuối ${CN.luc}: ${CN.thong_diep}`:""),
+  CN.cho_phep?h("p",{},h("button",{onclick:bat(async e=>{e.target.disabled=true;try{await gui("/api/cap-nhat",{hanh_dong:"kiem_tra"})}finally{e.target.disabled=false}await xemCapNhat();bao(CN.thong_diep);veCaiDat()})},"Kiểm tra phiên bản mới"),
+   CN.co_ban_truoc?h("button",{onclick:bat(async()=>{if(!confirm("Quay lại phiên bản trước? Công cụ khởi động lại. Dữ liệu được giữ nguyên."))return;await gui("/api/cap-nhat",{hanh_dong:"quay_lai"});await choKhoiDong("Đã quay lại phiên bản trước.")})}," Quay lại phiên bản trước"):null):h("p",{class:"nho"},"Không kiểm tra cập nhật khi đang kiểm thử."),
+  h("p",{},h("label",{},h("input",{type:"checkbox",checked:t.tu_kiem_tra_cap_nhat,onchange:bat(async e=>{await gui("/api/thiet-lap",{tu_kiem_tra_cap_nhat:e.target.checked});bao("Đã lưu.")})})," Tự kiểm tra phiên bản mới (6 giờ một lần)")),
+  h("p",{class:"nho"},"Kiểm tra phiên bản chỉ đọc tệp công khai trên GitHub, không gửi văn bản hay dữ liệu nào của bạn. Bản mới được kiểm tra mã SHA-256 từng tệp trước khi cài; nếu bản mới không khởi động được, công cụ tự quay về bản trước."))}
 function veDv(){const X=structuredClone(S.dv);setTimeout(veCaiDat);
  const hs=h("select",{id:"ho-so",onchange:bat(async e=>{if(!confirm("Chuyển sang hồ sơ "+S.cac_ho_so[e.target.value]+"? Mỗi hồ sơ có danh sách văn bản, đơn vị và tiền lệ riêng. Tài khoản QLVB trong cửa sổ Chrome cũng phải là của đơn vị đó.")){e.target.value=S.ho_so;return}await gui("/api/ho-so",{ho_so:e.target.value});nhap_tam={};chon=null;await tai();veDv();bao("Đã chuyển hồ sơ.")})},...Object.entries(S.cac_ho_so||{}).map(([k,v])=>h("option",{value:k},v)));hs.value=S.ho_so;
  $("#dv").replaceChildren(h("section",{},h("h2",{},"Hồ sơ đang dùng"),h("p",{},"Chọn theo tài khoản QLVB đang đăng nhập."),h("label",{for:"ho-so",class:"nho"},"Dùng cho "),hs),
@@ -230,5 +249,5 @@ function veDv(){const X=structuredClone(S.dv);setTimeout(veCaiDat);
   h("label",{},h("input",{type:"checkbox",checked:d.da_xac_nhan,onchange:e=>d.da_xac_nhan=e.target.checked})," Đã xác nhận đúng nhiệm vụ của đơn vị"))),
  h("div",{class:"nut"},h("button",{class:"chinh",onclick:bat(async()=>{await gui("/api/don-vi",{don_vi:X});nhap_tam={};await tai();bao("Đã lưu và chấm lại các văn bản chờ duyệt.");veDv()})},"Lưu từ khóa")))}
 $("#xuat").onclick=bat(async()=>{if(!S.ds.some(c=>c.qd))return bao("Chưa có văn bản nào được duyệt để xuất.");const b=await(await api("/api/xuat")).blob();const a=h("a",{href:URL.createObjectURL(b),download:`Phan cong van ban ${homnay()}.xlsx`});a.click()});
-tai().then(()=>{tab(S.ds.length?"duyet":"nhap");xemKeo()},e=>bao(e.message));
+tai().then(()=>{tab(S.ds.length?"duyet":"nhap");xemKeo();xemCapNhat();const tb=sessionStorage.getItem("tlcv_tb");if(tb){sessionStorage.removeItem("tlcv_tb");bao(tb)}},e=>bao(e.message));
 </script></body></html>

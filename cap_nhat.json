@@ -1,0 +1,23 @@
+{
+ "phien_ban": "1.0.0",
+ "ngay": "19/12/2026",
+ "ghi_chu": "Bản đầu tiên: tự lấy văn bản từ QLVB, đề xuất phân công, điền sẵn hộp chuyển, tự cập nhật phiên bản.",
+ "ban_cai_toi_thieu": "",
+ "tep": {
+  "KE-HOACH.md": "08fd5d3874dc1c69789a6b63d3f2fcb7f3b582498736712af6017ff4e837dac5",
+  "Khoi-dong.bat": "04b24a218effbba747350e59970421a5977830001757b95066a462706f055ec2",
+  "README.md": "985f02c012f8e0c14476f3c59fbbd19172485cc9b934b7fbe542335e6e1fc6ca",
+  "cap_nhat.py": "e02aba66067875b664bd8c267ca1b45a3cd2250df2512bd5c55fcf91ea8150f7",
+  "cau_hinh/don_vi_ban.json": "81ba3bade955930afa3a9cafe5ff7053f223fb6010d4b14463e08b07925162f2",
+  "cau_hinh/don_vi_phuong.json": "34484e6d47b9671d458f8e22959feca78c33b8ff7da9a4ebf681629bd65d0519",
+  "cau_hinh/logo.b64": "b7461dee0c9f88d598fd7a1c9a3f6af52b6112b539babe6afeb9e04cffd3b435",
+  "cau_hinh/thiet_lap.json": "38b57e142c8caed3ced83c2b7dd0b6f071135ec31eecaf1e708e5a05e6a9a582",
+  "chay.py": "f171f4cbe72e0640f44fe085e715abcecc339e59cb427792ac8e9f83788db2f7",
+  "giao_dien.html": "398f51744c3e7633a3efbfa1c7775ca846209806ee94a6ac87869e7036f7241a",
+  "ket_noi_qlvb.py": "40b3d893645ff4e9e97fca99e97d0e923440c4468dd823d9bb4df53733dd507d",
+  "may_chu.py": "79c60fcf0b1d1d444ff746e100aeb2ad020d089c6f57c32dc84bb52f6a43466c",
+  "phien_ban.py": "c6fa3a998260142e3d7b4330f043b781ed1e45f15ea41c8f288981cc2bed1988",
+  "requirements.txt": "713237be2aa93be598a36a8189fa0a8fc5a7a881e3364ded7ab91c48450adc59",
+  "xu_ly.py": "b7dd2f07e9954f9c67f163e20c8ac2f1825f54d2f083819a441abc0966e2bb26"
+ }
+}

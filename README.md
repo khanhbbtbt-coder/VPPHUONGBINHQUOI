@@ -16,11 +16,19 @@ Cách dùng, căn cứ phân công, lộ trình và giới hạn: xem [KE-HOACH.
 
 Dữ liệu (văn bản, quyết định phân công, hồ sơ Chrome) nằm trong `du_lieu/`, thư mục này không được đưa lên kho mã.
 
+## Phát hành phiên bản mới
+
+```
+python phat_hanh.py 1.0.1 "Ghi chú thay đổi"
+```
+Các máy đã cài tự thấy bản mới (6 giờ một lần, hoặc khi bấm Kiểm tra phiên bản mới), kiểm tra mã SHA-256 từng tệp rồi cập nhật; giữ bản trước để quay lại. Chi tiết: mục "Cập nhật phiên bản" trong KE-HOACH.md.
+
 ## Kiểm thử
 
 ```
 python kiem_thu/thu_phan.py
 python kiem_thu/thu_phan.py --ban
 python kiem_thu/thu_may_chu.py
+python kiem_thu/thu_cap_nhat.py
 ```
 Kiểm thử chạy trên dữ liệu tạm và công văn giả; công cụ bị chặn không được chạm QLVB thật trong lúc kiểm thử.

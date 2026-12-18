@@ -17,8 +17,10 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
+import cap_nhat
 import ket_noi_qlvb
 import xu_ly
+from phien_ban import PHIEN_BAN
 
 GOC = os.path.dirname(os.path.abspath(__file__))
 # Kiểm thử: TLCV_DU_LIEU + TLCV_CAU_HINH cố định một hồ sơ, không mở Chrome, không tự lấy.
@@ -30,7 +32,32 @@ TRANG_CONG_CU = f"http://127.0.0.1:{CONG}/"
 TRANG_QLVB = "https://qlvb.tphcm.gov.vn/qlvbdh/main"
 CONG_CHROME = 9222
 HO_SO = {"phuong": "UBND phường Bình Quới", "ban": "Ban QLDA đầu tư xây dựng phường Bình Quới"}
-THIET_LAP = os.environ.get("TLCV_THIET_LAP") or os.path.join(GOC, "cau_hinh", "thiet_lap.json")
+
+
+def _goc_nguoi_dung():
+    """Bản cài đặt (có tệp ban_cai_dat.txt): dữ liệu ở %LOCALAPPDATA%\\TroLyPhanCongVan, tách khỏi chương trình
+    để cập nhật không đụng tới. Bản chạy từ mã nguồn: dữ liệu ngay trong thư mục mã nguồn."""
+    if os.environ.get("TLCV_GOC_DU_LIEU"):
+        return os.environ["TLCV_GOC_DU_LIEU"]
+    if os.path.exists(os.path.join(GOC, "ban_cai_dat.txt")):
+        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "TroLyPhanCongVan")
+    return GOC
+
+
+DU_LIEU_GOC = os.path.join(_goc_nguoi_dung(), "du_lieu")
+CAU_HINH_ND = os.path.join(DU_LIEU_GOC, "cau_hinh")  # cấu hình bạn đã sửa; bản cập nhật chỉ thay cau_hinh/ mặc định
+THIET_LAP = os.environ.get("TLCV_THIET_LAP") or os.path.join(CAU_HINH_ND, "thiet_lap.json")
+
+
+def chuan_bi_cau_hinh():
+    """Lần đầu chạy: chép cấu hình mặc định sang thư mục cấu hình của bạn. Đã có thì giữ nguyên."""
+    if CAU_HINH_CO_DINH:
+        return
+    os.makedirs(CAU_HINH_ND, exist_ok=True)
+    for ten in ("don_vi_phuong.json", "don_vi_ban.json", "thiet_lap.json"):
+        dich, nguon = os.path.join(CAU_HINH_ND, ten), os.path.join(GOC, "cau_hinh", ten)
+        if not os.path.exists(dich) and os.path.exists(nguon):
+            shutil.copy2(nguon, dich)
 
 
 def thiet_lap():
@@ -39,7 +66,8 @@ def thiet_lap():
             t = json.load(f)
     except (OSError, ValueError):
         t = {}
-    return dict(ho_so=t.get("ho_so") if t.get("ho_so") in HO_SO else "phuong", chu_ky_phut=max(3, int(t.get("chu_ky_phut") or 10)))
+    return dict(ho_so=t.get("ho_so") if t.get("ho_so") in HO_SO else "phuong", chu_ky_phut=max(3, int(t.get("chu_ky_phut") or 10)),
+                tu_kiem_tra_cap_nhat=t.get("tu_kiem_tra_cap_nhat", True) is not False)
 
 
 def ho_so():
@@ -47,7 +75,7 @@ def ho_so():
 
 
 def thu_muc():
-    return DU_LIEU_CO_DINH or os.path.join(GOC, "du_lieu", ho_so())
+    return DU_LIEU_CO_DINH or os.path.join(DU_LIEU_GOC, ho_so())
 
 
 def thu_muc_tep():
@@ -55,7 +83,7 @@ def thu_muc_tep():
 
 
 def cau_hinh():
-    return CAU_HINH_CO_DINH or os.path.join(GOC, "cau_hinh", f"don_vi_{ho_so()}.json")
+    return CAU_HINH_CO_DINH or os.path.join(CAU_HINH_ND, f"don_vi_{ho_so()}.json")
 KHOA = secrets.token_urlsafe(24)
 TOI_DA = 60 * 1024 * 1024
 DUOI = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -89,7 +117,7 @@ def don_vi():
 
 def chuyen_du_lieu_cu():
     """Bản trước lưu thẳng ở du_lieu/. Chuyển sang hồ sơ UBND phường, hồ sơ chính của công cụ."""
-    cu, moi = os.path.join(GOC, "du_lieu"), os.path.join(GOC, "du_lieu", "phuong")
+    cu, moi = DU_LIEU_GOC, os.path.join(DU_LIEU_GOC, "phuong")
     if os.path.exists(os.path.join(cu, "cong_van.db")) and not os.path.exists(os.path.join(moi, "cong_van.db")):
         os.makedirs(moi, exist_ok=True)
         for ten in ("cong_van.db", "tep"):
@@ -502,14 +530,14 @@ def mo_chrome():
                    os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")):
         if os.path.exists(chrome):
             subprocess.Popen([chrome, f"--remote-debugging-port={CONG_CHROME}", "--no-first-run", "--no-default-browser-check",
-                              "--user-data-dir=" + os.path.join(GOC, "du_lieu", "chrome-qlvb"), TRANG_QLVB, TRANG_CONG_CU])
+                              "--user-data-dir=" + os.path.join(DU_LIEU_GOC, "chrome-qlvb"), TRANG_QLVB, TRANG_CONG_CU])
             return
     print("Không thấy Chrome. Công cụ vẫn chạy, nhưng không tự lấy được từ QLVB.")
     webbrowser.open(TRANG_CONG_CU)
 
 
 def _bieu_tuong():
-    icon = os.path.join(GOC, "cau_hinh", "logo.ico")
+    icon = os.path.join(DU_LIEU_GOC, "logo.ico")
     if not os.path.exists(icon):
         import base64
         from PIL import Image
@@ -528,8 +556,10 @@ def _tao_lnk(thu_muc_dich, ten):
     sh = win32com.client.Dispatch("WScript.Shell")
     tam = os.path.join(thu_muc_dich, "tlcv.tam.lnk")  # WshShortcut không lưu được tên có dấu
     lt = sh.CreateShortcut(tam)
-    lt.TargetPath = sys.executable
-    lt.Arguments = f'-X utf8 "{os.path.join(GOC, "may_chu.py")}"'
+    if getattr(sys, "frozen", False):  # bản cài đặt: chạy tệp .exe của bộ cài
+        lt.TargetPath, lt.Arguments = sys.executable, ""
+    else:
+        lt.TargetPath, lt.Arguments = sys.executable, f'-X utf8 "{os.path.join(GOC, "may_chu.py")}"'
     lt.WorkingDirectory = GOC
     lt.WindowStyle = 7  # cửa sổ dòng lệnh thu nhỏ
     lt.IconLocation = _bieu_tuong()
@@ -563,6 +593,8 @@ def luu_thiet_lap(moi):
         t = json.load(open(THIET_LAP, encoding="utf-8")) if os.path.exists(THIET_LAP) else {}
         if "chu_ky_phut" in moi:
             t["chu_ky_phut"] = min(60, max(3, int(moi["chu_ky_phut"])))
+        if "tu_kiem_tra_cap_nhat" in moi:
+            t["tu_kiem_tra_cap_nhat"] = bool(moi["tu_kiem_tra_cap_nhat"])
         with open(THIET_LAP, "w", encoding="utf-8") as f:
             json.dump(t, f, ensure_ascii=False, indent=2)
     if "khoi_dong_cung_may" in moi:
@@ -573,6 +605,132 @@ def luu_thiet_lap(moi):
             _tao_lnk(_thu_muc_dac_biet("Startup"), LOI_TAT)
         elif os.path.exists(p):
             os.unlink(p)
+
+
+CAP = dict(phien_ban=PHIEN_BAN, moi="", co_moi=False, ngay="", ghi_chu="", can_ban_cai=False, loai="", thong_diep="", luc="")
+khoa_cap = threading.Lock()
+
+
+def ban_cai():
+    """Phiên bản bộ cài (Python và thư viện đi kèm), nếu chạy từ bản cài đặt."""
+    try:
+        with open(os.path.join(GOC, "ban_cai_dat.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def cho_phep_cap_nhat():
+    return not KIEM_THU or bool(os.environ.get("TLCV_NGUON_CAP_NHAT"))
+
+
+def kiem_tra_cap_nhat():
+    if not cho_phep_cap_nhat():
+        raise Loi("Không kiểm tra cập nhật khi đang kiểm thử.")
+    luc = datetime.now().strftime("%H:%M ngày %d/%m")
+    try:
+        kq = cap_nhat.kiem_tra()
+    except cap_nhat.LoiCapNhat as e:
+        CAP.update(loai="loi", thong_diep=str(e), luc=luc)
+        raise Loi(str(e))
+    can = bool(kq["co_moi"] and kq["ban_cai_toi_thieu"] and cap_nhat.so(kq["ban_cai_toi_thieu"]) > cap_nhat.so(ban_cai() or PHIEN_BAN))
+    CAP.update(moi=kq["moi"], co_moi=kq["co_moi"], ngay=kq["ngay"], ghi_chu=kq["ghi_chu"], can_ban_cai=can, loai="ok", luc=luc,
+               thong_diep=(f"Có phiên bản mới {kq['moi']}." if kq["co_moi"] else "Đang dùng phiên bản mới nhất."))
+    return kq
+
+
+GIAM_SAT_PY = r"""
+# Canh chừng sau khi cập nhật: bản mới không chạy được trong 60 giây thì khôi phục bản trước và chạy lại.
+import ctypes, json, os, shutil, subprocess, sys, time, urllib.request
+goc, cong, lenh, pid_cu = sys.argv[1], int(sys.argv[2]), json.loads(sys.argv[3]), int(sys.argv[4])
+k32 = ctypes.windll.kernel32
+h = k32.OpenProcess(0x00100000, False, pid_cu)  # đợi tiến trình cũ thoát hẳn, kẻo nhầm nó là bản mới
+if h:
+    k32.WaitForSingleObject(h, 30000)
+    k32.CloseHandle(h)
+han = time.time() + 60  # mốc theo đồng hồ: trên Windows mỗi lần thử cổng chưa mở mất vài giây
+while time.time() < han:
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{cong}/", timeout=2); sys.exit(0)
+    except Exception:
+        time.sleep(0.5)
+bt = os.path.join(goc, "_ban_truoc")
+if os.path.isdir(bt):
+    for g, _, ts in os.walk(bt):
+        for t in ts:
+            n = os.path.join(g, t); d = os.path.join(goc, os.path.relpath(n, bt))
+            os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy2(n, d)
+    with open(os.path.join(goc, "_cap_nhat_loi.txt"), "w", encoding="utf-8") as f:
+        f.write("Bản mới không khởi động được; đã tự khôi phục bản trước.")
+    shutil.rmtree(bt, ignore_errors=True)
+subprocess.Popen(lenh, cwd=goc, creationflags=0x10)
+"""
+
+
+def lenh_chay():
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--sau-cap-nhat", "--khong-mo"]
+    return [sys.executable, "-X", "utf8", os.path.join(GOC, "may_chu.py"), "--sau-cap-nhat", "--khong-mo"]
+
+
+def khoi_dong_lai(giam_sat=True):
+    """Chạy tiến trình mới (đợi cổng trống), kèm tiến trình canh chừng, rồi thoát tiến trình hiện tại."""
+    an = 0x08000000 if KIEM_THU else 0x10  # kiểm thử: không hiện cửa sổ; dùng thật: cửa sổ dòng lệnh mới
+    si = subprocess.STARTUPINFO()
+    if not KIEM_THU:
+        si.dwFlags |= 1
+        si.wShowWindow = 7  # thu nhỏ
+    lenh = lenh_chay()
+    subprocess.Popen(lenh, cwd=GOC, creationflags=an, startupinfo=si, close_fds=True)
+    if giam_sat:
+        os.makedirs(DU_LIEU_GOC, exist_ok=True)
+        gs = os.path.join(DU_LIEU_GOC, "_giam_sat.py")
+        with open(gs, "w", encoding="utf-8") as f:
+            f.write(GIAM_SAT_PY)
+        chay_gs = [sys.executable, "--chay-tep", gs] if getattr(sys, "frozen", False) else [sys.executable, gs]
+        subprocess.Popen(chay_gs + [GOC, str(CONG), json.dumps(lenh), str(os.getpid())], cwd=GOC, creationflags=0x08000000, close_fds=True)
+    threading.Timer(1.0, lambda: os._exit(0)).start()
+
+
+def ap_dung_cap_nhat():
+    if not khoa_cap.acquire(blocking=False):
+        raise Loi("Đang cập nhật, chờ một chút.")
+    try:
+        kq = kiem_tra_cap_nhat()
+        if not kq["co_moi"]:
+            raise Loi("Đang dùng phiên bản mới nhất.")
+        if CAP["can_ban_cai"]:
+            raise Loi(f"Phiên bản {kq['moi']} cần cài bằng bộ cài mới. Tải bộ cài trên trang GitHub của công cụ.")
+        try:
+            moi = cap_nhat.ap_dung(GOC, kq["ban_ke"])
+        except cap_nhat.LoiCapNhat as e:
+            raise Loi(str(e))
+        ghi_nhat_ky(f"cap_nhat | {PHIEN_BAN} -> {moi}")
+        khoi_dong_lai()
+        return dict(ok=True, moi=moi)
+    finally:
+        khoa_cap.release()
+
+
+def quay_lai_ban_truoc():
+    try:
+        v = cap_nhat.quay_lai(GOC)
+    except cap_nhat.LoiCapNhat as e:
+        raise Loi(str(e))
+    ghi_nhat_ky(f"quay_lai | {PHIEN_BAN} -> {v}")
+    khoi_dong_lai(giam_sat=False)
+    return dict(ok=True, ve=v)
+
+
+def vong_cap_nhat():
+    time.sleep(20)
+    while True:
+        if thiet_lap()["tu_kiem_tra_cap_nhat"]:
+            try:
+                kiem_tra_cap_nhat()
+            except Exception:
+                pass
+        time.sleep(6 * 3600)
 
 
 def xuat_excel():
@@ -687,8 +845,16 @@ class XuLy(BaseHTTPRequestHandler):
             return self._gui(200, dict(KEO, chu_ky_phut=thiet_lap()["chu_ky_phut"]))
         if u.path == "/api/dien-san":
             return self._gui(200, DIEN)
+        if u.path == "/api/cap-nhat":
+            loi = ""
+            p = os.path.join(GOC, "_cap_nhat_loi.txt")
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as f:
+                    loi = f.read()
+            return self._gui(200, dict(CAP, co_ban_truoc=cap_nhat.co_ban_truoc(GOC), cho_phep=cho_phep_cap_nhat(), loi_lan_truoc=loi))
         if u.path == "/api/thiet-lap":
-            return self._chay(lambda: dict(chu_ky_phut=thiet_lap()["chu_ky_phut"], khoi_dong_cung_may=False if KIEM_THU else khoi_dong_cung_may()))
+            return self._chay(lambda: dict(chu_ky_phut=thiet_lap()["chu_ky_phut"], khoi_dong_cung_may=False if KIEM_THU else khoi_dong_cung_may(),
+                                           tu_kiem_tra_cap_nhat=thiet_lap()["tu_kiem_tra_cap_nhat"], phien_ban=PHIEN_BAN))
         if u.path == "/api/xuat":
             return self._gui(200, xuat_excel(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         if u.path == "/api/tep":
@@ -723,6 +889,21 @@ class XuLy(BaseHTTPRequestHandler):
                 return dict(bat_dau=keo_ngay())
             if d == "/api/dien-san":
                 return dien_san_ngay(j["id"])
+            if d == "/api/cap-nhat":
+                hd = j.get("hanh_dong")
+                if hd == "kiem_tra":
+                    kiem_tra_cap_nhat()
+                    return dict(CAP)
+                if hd == "ap_dung":
+                    return ap_dung_cap_nhat()
+                if hd == "quay_lai":
+                    return quay_lai_ban_truoc()
+                if hd == "da_xem_loi":
+                    p = os.path.join(GOC, "_cap_nhat_loi.txt")
+                    if os.path.exists(p):
+                        os.remove(p)
+                    return dict(ok=True)
+                raise Loi("Không có chức năng này.")
             if d == "/api/mo-chrome":
                 if not KIEM_THU:
                     mo_chrome()
@@ -748,6 +929,12 @@ class XuLy(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if "--sau-cap-nhat" in sys.argv:  # vừa cập nhật: đợi tiến trình cũ trả cổng
+        for _ in range(60):
+            if not cong_mo(CONG):
+                break
+            time.sleep(0.5)
+    chuan_bi_cau_hinh()
     if not KIEM_THU and chuyen_du_lieu_cu():
         print("Đã chuyển dữ liệu cũ sang hồ sơ UBND phường.")
         khoi_tao()
@@ -760,12 +947,13 @@ if __name__ == "__main__":
         if not KIEM_THU:
             mo_chrome()
         sys.exit(0)
-    print(f"Trợ lý phân công văn đang chạy tại {TRANG_CONG_CU}  (hồ sơ: {HO_SO[ho_so()]})\nĐóng cửa sổ này để tắt.")
+    print(f"Trợ lý phân công văn {PHIEN_BAN} đang chạy tại {TRANG_CONG_CU}  (hồ sơ: {HO_SO[ho_so()]})\nĐóng cửa sổ này để tắt.")
     if not KIEM_THU:
         tao_loi_tat()
         if "--khong-mo" not in sys.argv:
             mo_chrome()
         threading.Thread(target=vong_tu_dong, daemon=True).start()
+        threading.Thread(target=vong_cap_nhat, daemon=True).start()
     elif os.environ.get("TLCV_HTML_GIA"):
         pass  # kiểm thử /api/keo bằng trang giả, không chạy vòng tự động
     may.serve_forever()
