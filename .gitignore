@@ -1,0 +1,9 @@
+# Dữ liệu thật: công văn, tệp, người nhận, nhật ký, hồ sơ Chrome có phiên đăng nhập QLVB. KHÔNG BAO GIỜ đưa lên.
+du_lieu/
+# Tệp sinh ra khi chạy
+__pycache__/
+*.pyc
+*.tam
+*.tam.lnk
+cau_hinh/logo.ico
+*.log

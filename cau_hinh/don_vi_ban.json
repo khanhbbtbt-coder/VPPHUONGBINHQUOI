@@ -1,0 +1,288 @@
+{
+  "ten_ho_so": "Ban QLDA đầu tư xây dựng phường Bình Quới",
+  "don_vi": [
+    {
+      "ma": "HCTH",
+      "ten": "Phòng Hành chính - Tổng hợp",
+      "ngan": "P. HCTH",
+      "can_cu": "Điều 7 QĐ 08/QĐ-BQLDA-HCTH ngày 28/5/2026 của Ban QLDA",
+      "da_xac_nhan": false,
+      "nhan_don_thu": true,
+      "ky_hieu": [
+        "SNV",
+        "BNV",
+        "SKHCN",
+        "BKHCN",
+        "BHXH",
+        "VHXH",
+        "VX",
+        "CĐS"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Tổ chức bộ máy, nhân sự",
+          "tu_khoa": [
+            "tổ chức bộ máy",
+            "vị trí việc làm",
+            "biên chế",
+            "tuyển dụng",
+            "viên chức",
+            "người lao động",
+            "hợp đồng lao động",
+            "bổ nhiệm",
+            "điều động",
+            "nâng bậc lương",
+            "tiền lương",
+            "chấm công",
+            "bảo hiểm xã hội",
+            "bảo hiểm y tế",
+            "đánh giá, xếp loại",
+            "xếp loại chất lượng",
+            "đào tạo, bồi dưỡng",
+            "bồi dưỡng",
+            "tập huấn",
+            "thi đua",
+            "khen thưởng",
+            "kỷ luật",
+            "kê khai tài sản, thu nhập"
+          ]
+        },
+        {
+          "ten": "Hành chính, văn thư, lưu trữ, CNTT",
+          "tu_khoa": [
+            "văn thư",
+            "lưu trữ",
+            "con dấu",
+            "chữ ký số",
+            "chứng thư số",
+            "hệ thống quản lý văn bản",
+            "công nghệ thông tin",
+            "chuyển đổi số",
+            "kỹ năng số",
+            "bình dân học vụ số",
+            "an toàn thông tin",
+            "an ninh thông tin",
+            "bí mật nhà nước",
+            "phần mềm",
+            "cải cách hành chính",
+            "quy chế làm việc",
+            "quy chế dân chủ",
+            "kiểm soát nội bộ",
+            "chương trình công tác",
+            "giao ban",
+            "thông tin, truyền thông",
+            "tuyên truyền"
+          ]
+        },
+        {
+          "ten": "Quản trị công sở, tài sản, an ninh trụ sở",
+          "tu_khoa": [
+            "mua sắm tài sản",
+            "trang thiết bị",
+            "văn phòng phẩm",
+            "trụ sở",
+            "phòng cháy",
+            "chữa cháy",
+            "an ninh trật tự",
+            "xanh - sạch - đẹp",
+            "công sở"
+          ]
+        },
+        {
+          "ten": "Tiếp công dân, phòng chống tham nhũng",
+          "tu_khoa": [
+            "tiếp công dân",
+            "khiếu nại",
+            "tố cáo",
+            "đơn thư",
+            "phản ánh",
+            "kiến nghị",
+            "phòng, chống tham nhũng",
+            "phòng chống tham nhũng",
+            "tiết kiệm, chống lãng phí",
+            "thực hành tiết kiệm"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "KHTC",
+      "ten": "Phòng Kế hoạch - Tài chính",
+      "ngan": "P. KH-TC",
+      "can_cu": "Điều 8 QĐ 08/QĐ-BQLDA-HCTH ngày 28/5/2026 của Ban QLDA",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "STC",
+        "BTC",
+        "KBNN",
+        "KBNNTP",
+        "THUE",
+        "TCT",
+        "KTNN",
+        "QLCS",
+        "NS",
+        "ĐT"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Kế hoạch đầu tư công, vốn",
+          "tu_khoa": [
+            "kế hoạch đầu tư công",
+            "đầu tư công trung hạn",
+            "kế hoạch vốn",
+            "giao vốn",
+            "phân bổ vốn",
+            "giải ngân",
+            "tiến độ giải ngân",
+            "vốn đầu tư"
+          ]
+        },
+        {
+          "ten": "Tài chính, kế toán",
+          "tu_khoa": [
+            "ngân sách",
+            "dự toán thu",
+            "dự toán chi",
+            "quyết toán",
+            "quyết toán vốn",
+            "kế toán",
+            "thu - chi",
+            "thanh toán",
+            "tạm ứng",
+            "công nợ",
+            "bảo lãnh",
+            "kho bạc",
+            "thuế",
+            "quy chế chi tiêu nội bộ",
+            "tự chủ tài chính",
+            "phí, lệ phí",
+            "kiểm toán",
+            "tài sản công",
+            "kiểm kê tài sản",
+            "misa"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "QLCT",
+      "ten": "Phòng Quản lý công trình xây dựng",
+      "ngan": "P. QLCTXD",
+      "can_cu": "Điều 10 QĐ 08/QĐ-BQLDA-HCTH ngày 28/5/2026 của Ban QLDA",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "SXD",
+        "BXD",
+        "SQHKT",
+        "SGTVT"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Chuẩn bị đầu tư, thiết kế",
+          "tu_khoa": [
+            "khảo sát",
+            "thiết kế",
+            "bản vẽ thi công",
+            "dự toán công trình",
+            "dự toán xây dựng",
+            "báo cáo kinh tế - kỹ thuật",
+            "thẩm định thiết kế",
+            "chuẩn bị đầu tư",
+            "hồ sơ mời thầu xây lắp",
+            "gói thầu xây lắp",
+            "tư vấn giám sát",
+            "kiểm định công trình"
+          ]
+        },
+        {
+          "ten": "Thi công, nghiệm thu",
+          "tu_khoa": [
+            "thi công",
+            "giám sát thi công",
+            "nhà thầu thi công",
+            "tiến độ thi công",
+            "chất lượng công trình",
+            "nghiệm thu",
+            "hoàn công",
+            "bảo hành công trình",
+            "an toàn lao động",
+            "công trường",
+            "sửa chữa, cải tạo",
+            "xây dựng công trình",
+            "hoạt động xây dựng",
+            "cơ sở dữ liệu quốc gia về hoạt động xây dựng",
+            "hạ tầng kỹ thuật",
+            "di dời công trình hạ tầng kỹ thuật",
+            "trung tâm hành chính"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "BTPTQD",
+      "ten": "Phòng Bồi thường và Phát triển quỹ đất",
+      "ngan": "P. BT&PTQĐ",
+      "can_cu": "Điều 11 QĐ 08/QĐ-BQLDA-HCTH ngày 28/5/2026 của Ban QLDA",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "BTTĐC",
+        "SNNMT",
+        "BNNMT",
+        "QLĐĐ",
+        "TTPTQĐ",
+        "BBTGPMB",
+        "VPĐKĐĐ",
+        "CNVPĐKĐĐ"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Bồi thường, hỗ trợ, tái định cư",
+          "tu_khoa": [
+            "bồi thường, hỗ trợ, tái định cư",
+            "bồi thường",
+            "hỗ trợ, tái định cư",
+            "tái định cư",
+            "giải phóng mặt bằng",
+            "mặt bằng sạch",
+            "thu hồi đất",
+            "thông báo thu hồi đất",
+            "kiểm đếm",
+            "đo đạc",
+            "đo đạc địa chính",
+            "cắm mốc",
+            "ranh dự án",
+            "giá đất",
+            "giá đất cụ thể",
+            "phương án bồi thường",
+            "hội đồng bồi thường",
+            "chi trả",
+            "cưỡng chế",
+            "vận động",
+            "đối thoại",
+            "nguồn gốc đất",
+            "pháp lý nhà đất",
+            "giấy chứng nhận quyền sử dụng đất",
+            "hộ dân",
+            "khu đô thị mới bình quới",
+            "bình quới - thanh đa",
+            "đường sắt đô thị",
+            "metro",
+            "thạnh mỹ tây"
+          ]
+        },
+        {
+          "ten": "Phát triển quỹ đất",
+          "tu_khoa": [
+            "quỹ đất",
+            "phát triển quỹ đất",
+            "đấu giá quyền sử dụng đất",
+            "đất dôi dư",
+            "cho thuê ngắn hạn",
+            "cơ sở dữ liệu đất đai",
+            "đất đai"
+          ]
+        }
+      ]
+    }
+  ]
+}

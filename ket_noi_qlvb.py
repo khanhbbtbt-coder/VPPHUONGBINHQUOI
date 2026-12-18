@@ -1,0 +1,617 @@
+"""Bộ kết nối QLVB: đọc bảng danh sách văn bản đến NGAY TRONG Chrome bạn đã đăng nhập,
+rồi nạp vào Trợ lý phân công văn đang chạy trên máy này.
+
+Quan trọng:
+- Chạy hoàn toàn trên máy bạn. Không gửi nội dung công văn cho Claude hay ra Internet.
+- Chỉ ĐỌC bảng danh sách. Không bấm nút, không gửi, không chuyển văn bản trên QLVB.
+- Không nhập mật khẩu, không giải mã xác nhận. Bạn tự đăng nhập; công cụ chỉ đọc bảng đã hiện.
+
+Hai cách lấy HTML của trang danh sách:
+  1. Từ Chrome đang mở (cần mở Chrome bằng Mo-Chrome-QLVB.bat để có cổng gỡ lỗi).
+  2. Từ một tệp .html bạn tự lưu lại (Ctrl+S trang danh sách) — dùng khi cách 1 bị chặn:
+       python ket_noi_qlvb.py --tu-html "duong_dan.html"
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import urllib.request
+from urllib.parse import urlparse
+from html.parser import HTMLParser
+
+import xu_ly
+
+SERVER = os.environ.get("TLCV_SERVER", "http://127.0.0.1:8777")
+CDP = os.environ.get("TLCV_CDP", "http://127.0.0.1:9222")
+MIEN = "qlvb.tphcm.gov.vn"
+
+# Ghép cột theo tên tiêu đề — GIỮ KHỚP với bảng COT trong giao_dien.html.
+COT = {
+    "so_ky_hieu": ["so ky hieu", "so/ky hieu", "so, ky hieu", "so hieu", "ky hieu", "so van ban", "so vb", "so cong van", "so den"],
+    "trich_yeu": ["trich yeu", "noi dung", "trich yeu noi dung"],
+    "co_quan": ["co quan ban hanh", "don vi ban hanh", "noi ban hanh", "noi gui", "don vi gui", "co quan", "noi phat hanh"],
+    "ngay": ["ngay ban hanh", "ngay van ban", "ngay vb", "ngay ky", "ngay den"],
+    "han": ["han xu ly", "han giai quyet", "thoi han", "han hoan thanh", "han"],
+    "do_mat": ["do mat", "muc do mat"],
+    "do_khan": ["do khan", "muc do khan"],
+}
+
+
+class LoiKetNoi(Exception):
+    """Lỗi có mã để máy chủ hiển thị đúng việc cần làm: chua_mo_chrome, chua_mo_qlvb, can_dang_nhap, khong_thay_ds."""
+    def __init__(self, ma, thong_diep):
+        super().__init__(thong_diep)
+        self.ma = ma
+
+
+class BangHTML(HTMLParser):
+    """Gom mọi <table> trên trang thành danh sách bảng, mỗi bảng là danh sách hàng, mỗi hàng là danh sách ô."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.bang, self._b, self._h, self._o, self._sau = [], None, None, None, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self._b = []
+        elif tag == "tr" and self._b is not None:
+            self._h = []
+        elif tag in ("td", "th") and self._h is not None:
+            self._o, self._sau = [], 0
+        elif tag in ("br", "p", "div") and self._o is not None and self._o:
+            self._sau = 1
+
+    def handle_endtag(self, tag):
+        if tag == "table" and self._b is not None:
+            if self._b:
+                self.bang.append(self._b)
+            self._b = None
+        elif tag == "tr" and self._h is not None:
+            self._b.append(self._h)
+            self._h = None
+        elif tag in ("td", "th") and self._o is not None:
+            self._h.append(xu_ly.gon(" ".join(self._o)))
+            self._o = None
+
+    def handle_data(self, d):
+        if self._o is not None and d.strip():
+            if self._sau:
+                self._o.append(" ")
+                self._sau = 0
+            self._o.append(d)
+
+
+def chon_bang(html):
+    bangs = BangHTML(); bangs.feed(html)
+    ung = []
+    for b in bangs.bang:
+        if len(b) < 2:
+            continue
+        rong = max(len(h) for h in b)
+        if rong < 2:
+            continue
+        diem_tieu_de = max((khop_tieu_de(h)[1] for h in b[:3]), default=0)
+        ung.append((diem_tieu_de, len(b), b))
+    if not ung:
+        return None, None, 0
+    ung.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    diem, _, b = ung[0]
+    # dòng tiêu đề: trong 3 dòng đầu, dòng khớp nhiều cột nhất
+    i_td = max(range(min(3, len(b))), key=lambda i: khop_tieu_de(b[i])[1])
+    return b[i_td], b[i_td + 1:], diem
+
+
+def khop_tieu_de(hang):
+    """Trả về (ánh xạ cột -> chỉ số, số cột khớp) cho một dòng tiêu đề."""
+    m = {}
+    for i, o in enumerate(hang):
+        b = xu_ly.bo_dau(o)
+        for k, dong_nghia in COT.items():
+            if k not in m.values() and any(b == x or b.startswith(x + " ") for x in dong_nghia):
+                m[i] = k
+                break
+    # ngược lại: cột -> chỉ số
+    cot = {}
+    for i, k in m.items():
+        cot.setdefault(k, i)
+    return cot, len(cot)
+
+
+def thanh_dong(tieu_de, hang_du_lieu):
+    cot, so = khop_tieu_de(tieu_de)
+    if "trich_yeu" not in cot:
+        rong = max((len(h) for h in hang_du_lieu), default=0)
+        cot["trich_yeu"] = max(range(rong), key=lambda i: sum(len(h[i]) for h in hang_du_lieu if i < len(h)), default=0) if rong else 0
+    dong = []
+    for h in hang_du_lieu:
+        if not any(x.strip() for x in h):
+            continue
+        dong.append({k: (h[i] if i < len(h) else "") for k, i in cot.items()})
+    return cot, dong
+
+
+def nap(dong):
+    if not dong:
+        print("Không có dòng dữ liệu nào trong bảng. Mở đúng trang danh sách văn bản đến rồi thử lại.")
+        return
+    try:
+        khoa = re.search(r'KHOA="([^"]+)"', urllib.request.urlopen(SERVER + "/", timeout=10).read().decode()).group(1)
+    except Exception:
+        sys.exit(f"Không thấy Trợ lý phân công văn ở {SERVER}. Mở Khoi-dong.bat trước.")
+    r = urllib.request.Request(SERVER + "/api/bang", json.dumps({"dong": dong}).encode(),
+                               {"Content-Type": "application/json", "X-Khoa": khoa, "Host": SERVER.split("//")[1]})
+    kq = json.loads(urllib.request.urlopen(r, timeout=60).read())
+    if "loi" in kq:
+        sys.exit("Công cụ báo lỗi: " + kq["loi"])
+    print(f"Xong. Thêm {kq['moi']} văn bản" + (f", bỏ {kq['trung']} đã có" if kq['trung'] else "")
+          + (f", loại {kq['mat']} văn bản có dấu mật" if kq['mat'] else "")
+          + (f", bỏ {kq['bo']} dòng không có trích yếu" if kq['bo'] else "") + ".")
+    print(f"Mở {SERVER}/ , vào mục Duyệt phân công để xem đề xuất.")
+
+
+DOC_QLVB_JS = r"""() => {
+  const bang = document.querySelector("#div_data_list table#dt_basic") || document.querySelector("table#dt_basic");
+  if (!bang) return null;
+  const sach = t => (t || "").replace(/\s+/g, " ").trim();
+  const hang_td = bang.tHead && bang.tHead.rows.length ? bang.tHead.rows[bang.tHead.rows.length - 1] : bang.rows[0];
+  const td = [...hang_td.cells].map(c => sach(c.textContent));
+  const dong = [...bang.tBodies].flatMap(b => [...b.rows]).filter(r => r !== hang_td && r.cells.length > 3).map(r => [...r.cells].map(c => {
+    const day_du = c.querySelector(".trichyeu_vbden_detail");          // trích yếu đầy đủ
+    if (day_du) return sach(day_du.textContent);
+    const x = c.cloneNode(true);
+    x.querySelectorAll("[id^=label_check_phuc_dap], [class*=tooltiptext], script, style").forEach(n => n.remove());
+    return sach(x.textContent);
+  }));
+  const trang = [...document.querySelectorAll("ul.pagination a")].map(a => sach(a.textContent)).filter(t => /^\d+$/.test(t)).map(Number);
+  const dang = document.querySelector("ul.pagination li.active");
+  return {td, dong, trang_cuoi: trang.length ? Math.max(...trang) : 1, trang_hien: dang && /^\d+$/.test(sach(dang.textContent)) ? +sach(dang.textContent) : 1};
+}"""
+
+
+def _cho(pg, fr, truoc, giay=10):
+    """Chờ bảng tải lại sau khi đổi trang: số dòng hoặc dòng đầu thay đổi."""
+    try:
+        pg.wait_for_load_state("networkidle", timeout=giay * 1000)
+    except Exception:
+        pass
+    for _ in range(giay * 4):
+        try:
+            kq = fr.evaluate(DOC_QLVB_JS)
+        except Exception:
+            kq = None
+        if kq and kq["dong"] and (len(kq["dong"]) != len(truoc["dong"]) or kq["dong"][0] != truoc["dong"][0]):
+            return kq
+        pg.wait_for_timeout(250)
+    return fr.evaluate(DOC_QLVB_JS)
+
+
+def doc_qlvb(pg, fr, kq):
+    """Đặt 50 dòng mỗi trang rồi lật lần lượt từng trang. Chỉ điều hướng danh sách, không mở hay chuyển văn bản nào."""
+    o = fr.query_selector("#selectPageRec")
+    if o and o.is_visible():
+        lon = max((int(x) for x in fr.eval_on_selector("#selectPageRec", "s => [...s.options].map(o => o.value)") if str(x).isdigit()), default=0)
+        if lon and str(lon) != fr.eval_on_selector("#selectPageRec", "s => s.value"):
+            fr.select_option("#selectPageRec", str(lon))
+            kq = _cho(pg, fr, kq)
+    def toi_trang(n, kq):
+        nut = [a for a in fr.query_selector_all("ul.pagination a") if (a.text_content() or "").strip() == str(n)]
+        if not nut:
+            return None
+        nut[0].click()
+        return _cho(pg, fr, kq)
+    if kq.get("trang_hien", 1) != 1:  # lần trước có thể dừng ở trang sau
+        kq = toi_trang(1, kq) or kq
+    tat_ca, da_thay = [], set()
+    def gom(k):
+        for d in k["dong"]:
+            if tuple(d) not in da_thay:
+                da_thay.add(tuple(d)); tat_ca.append(d)
+    gom(kq)
+    cuoi = kq["trang_cuoi"]
+    n = 2
+    while n <= min(cuoi, 40):
+        moi = toi_trang(n, kq)
+        if moi is None:
+            break
+        kq = moi
+        gom(kq)
+        cuoi = max(cuoi, kq["trang_cuoi"])
+        n += 1
+    if cuoi > 1:
+        toi_trang(1, kq)  # để lại danh sách ở trang 1
+    return kq["td"], tat_ca, cuoi
+
+
+MENU_VB_DEN = [re.compile(r"^\s*Văn bản đến chờ xử lý(\s*\(\d+\))?\s*$"), re.compile(r"^\s*Văn bản đến(\s*\(\d+\))?\s*$")]
+TRANG_QLVB = "https://qlvb.tphcm.gov.vn/qlvbdh/main"
+TEN_THE = "tlcv-doc"  # công cụ chỉ đọc trên thẻ mang tên này, không đụng thẻ QLVB bạn đang làm việc
+DEM_MENU_JS = r"""() => {
+  const t = [...document.querySelectorAll("a, span, li")].map(e => (e.textContent || "").replace(/\s+/g, " ").trim());
+  for (const re of [/^Văn bản đến chờ xử lý \((\d+)\)$/, /^Văn bản đến \((\d+)\)$/])
+    for (const s of t) { const m = re.exec(s); if (m) return +m[1]; }
+  return null;
+}"""
+
+
+def _co_bang(pg):
+    for fr in pg.frames:
+        try:
+            if fr.query_selector("table#dt_basic tbody tr"):
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def _dang_nhap(pg):
+    try:
+        f = pg.query_selector("#form_login_qlvb")
+        return bool(f and f.is_visible())
+    except Exception:
+        return False
+
+
+def _the_ten(tr, ten, tao=True):
+    """Tìm thẻ QLVB mang tên `ten`; chưa có thì mở mới. Trả về (thẻ, có phải mới mở không)."""
+    for c in tr.contexts:
+        for pg in c.pages:
+            if MIEN in (pg.url or ""):
+                try:
+                    if pg.evaluate("window.name") == ten:
+                        return pg, False
+                except Exception:
+                    pass
+    if not tao:
+        return None, False
+    ctx = tr.contexts[0] if tr.contexts else tr.new_context()
+    pg = ctx.new_page()
+    pg.goto(TRANG_QLVB, wait_until="domcontentloaded", timeout=30000)
+    pg.evaluate(f"window.name = '{ten}'")
+    return pg, True
+
+
+def the_cong_cu(tr):
+    """Thẻ QLVB riêng của công cụ để đọc. Mới mở thì trả thẻ công cụ lên trước như cũ."""
+    pg, moi = _the_ten(tr, TEN_THE)
+    if not moi:
+        return pg
+    for c in tr.contexts:  # trả lại thẻ công cụ lên trước để không giành màn hình của bạn
+        for khac in c.pages:
+            if (khac.url or "").startswith("http://127.0.0.1:"):
+                khac.bring_to_front()
+                break
+    return pg
+
+
+def mo_danh_sach_moi(pg, ten=TEN_THE):
+    """Tải lại trang chủ QLVB trên thẻ của công cụ rồi bấm menu Văn bản đến. Trả về số trên menu (hoặc None)."""
+    pg.goto(TRANG_QLVB, wait_until="domcontentloaded", timeout=30000)
+    try:
+        pg.wait_for_load_state("networkidle", timeout=15000)
+    except Exception:
+        pass
+    if pg.evaluate("window.name") != ten:
+        pg.evaluate(f"window.name = '{ten}'")
+    if _dang_nhap(pg):
+        raise LoiKetNoi("can_dang_nhap", "QLVB đang chờ đăng nhập. Đăng nhập ở thẻ QLVB trong cửa sổ Chrome của công cụ, công cụ sẽ tự lấy tiếp.")
+    tong = None
+    try:
+        tong = pg.evaluate(DEM_MENU_JS)
+    except Exception:
+        pass
+    if tong == 0:
+        return 0
+    for _ in range(3):
+        for mau in MENU_VB_DEN:
+            nut = [a for a in pg.query_selector_all("a") if a.is_visible() and mau.match(a.text_content() or "")]
+            if nut:
+                nut[0].click()
+                try:
+                    pg.wait_for_selector("table#dt_basic tbody tr", timeout=8000)
+                    return tong
+                except Exception:
+                    break
+        pg.wait_for_timeout(1500)
+    return tong
+
+
+def doc_tu_chrome():
+    """Trả về (bảng đã đọc hoặc None, danh sách (nhãn khung, HTML), số trên menu). Không mở, không chuyển văn bản nào."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise LoiKetNoi("thieu_playwright", "Máy chưa cài Playwright. Mở PowerShell gõ: pip install playwright")
+    ra, bang, tong = [], None, None
+    with sync_playwright() as p:
+        try:
+            tr = p.chromium.connect_over_cdp(CDP, timeout=8000)
+        except Exception:
+            raise LoiKetNoi("chua_mo_chrome", "Cửa sổ Chrome của công cụ đang đóng.")
+        pg = the_cong_cu(tr)
+        tong = mo_danh_sach_moi(pg)
+        if tong == 0:
+            return dict(td=[], dong=[], trang=0), [], 0
+        for fr in pg.frames:  # QLVB có thể đặt danh sách trong khung con
+            try:
+                kq = fr.evaluate(DOC_QLVB_JS)
+                if kq and kq["dong"] and bang is None:
+                    td, dong, so_trang = doc_qlvb(pg, fr, kq)
+                    bang = dict(td=td, dong=dong, trang=so_trang)
+                ra.append((urlparse(fr.url).path or "(khung)", fr.evaluate("document.body ? document.body.outerHTML : ''")))
+            except Exception:
+                continue
+        # Không gọi tr.close(): chỉ ngắt kết nối khi thoát, không đóng Chrome của bạn.
+    return bang, ra, tong
+
+
+# ---------------- Điền sẵn hộp chuyển xử lý (bạn tự bấm Chuyển) ----------------
+TEN_DIEN = "tlcv-dien"  # thẻ riêng để điền sẵn; lần tự lấy định kỳ không đụng vào thẻ này
+HOP = "#dsChuyenTiepModal"
+NHOM_CHON = {"chu_tri": "rdo_chuyentiep", "phoi_hop": "chk_chuyentiep_ph", "xem": "chk_chuyentiep"}
+NUT_CAM = ("btnActionChuyenXuLy", "btnActionChuyenHangLoat", "btnLuuYKien")  # công cụ không bao giờ bấm các nút này
+CHAN_JS = r"""() => { const chan = n => { window[n] = function () { window.__tlcv_bi_chan = (window.__tlcv_bi_chan || 0) + 1; }; };
+  ["chuyentiepClick", "chuyenLanhDaoAction", "saveDonViByGroupChuyenTiep", "saveCaNhanByGroupChuyenTiep", "chuyenVBBCSClick", "addHoSo", "addHoSoDLOption", "duyetGiaHan",
+   "onChoiceUserUnit", "vbden_editBanHanh", "addThem", "addHoSoLsn", "addHoSoDLLsn", "ganHoSo", "ganHoSoDl", "vbden_traLaiVanBan", "ketthucVanBan_dsvb", "createCongViec",
+   "danhDauVanBan", "danhDauAllVanBan", "inPhieuTrinh"].forEach(chan); return true; }"""
+NGUOI_NHAN_JS = r"""(hop) => {
+  const md = document.querySelector(hop); if (!md) return [];
+  const sach = t => (t || "").replace(/\s+/g, " ").trim();
+  const bo_lap = t => { const m = /^(.+?) \1( .*)?$/.exec(t); return m ? m[1] + (m[2] || "") : t; };
+  return [...md.querySelectorAll('input[name="rdo_chuyentiep"]')].map(i => {
+    const l = i.id && md.querySelector(`label[for="${CSS.escape(i.id)}"]`);
+    let t = sach(l ? l.textContent : (i.closest("tr, li, label") || i.parentElement).textContent);
+    return {id: i.value, nhan: bo_lap(t).slice(0, 120)};
+  }).filter(x => x.id);
+}"""
+DA_CHON_JS = r"""(hop) => { const md = document.querySelector(hop); const g = n => [...md.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value);
+  return {chu_tri: g("rdo_chuyentiep"), phoi_hop: g("chk_chuyentiep_ph"), xem: g("chk_chuyentiep"), y_kien: (md.querySelector("#txtCommentChuyenTiep") || {}).value || ""}; }"""
+
+
+def _dong_cua_bam(pg, bam, bam_ham):
+    """Chỉ số dòng (trong các dòng dữ liệu) của văn bản có mã băm `bam`, lật trang nếu cần."""
+    def tim():
+        kq = pg.evaluate(DOC_QLVB_JS)
+        if not kq:
+            return None, None
+        _, dong = thanh_dong(kq["td"], kq["dong"])
+        for i, d in enumerate(dong):
+            if bam_ham(d) == bam:
+                return i, kq
+        return None, kq
+    i, kq = tim()
+    if i is None and pg.query_selector("#selectPageRec"):
+        lon = max((int(x) for x in pg.eval_on_selector("#selectPageRec", "s => [...s.options].map(o => o.value)") if str(x).isdigit()), default=0)
+        if lon and str(lon) != pg.eval_on_selector("#selectPageRec", "s => s.value"):
+            pg.select_option("#selectPageRec", str(lon))
+            kq = _cho(pg, pg.main_frame, kq) if kq else kq
+            i, kq = tim()
+    n = 2
+    while i is None and kq and n <= min(kq.get("trang_cuoi", 1), 40):
+        a = [x for x in pg.query_selector_all("ul.pagination a") if (x.text_content() or "").strip() == str(n)]
+        if not a:
+            break
+        a[0].click()
+        kq = _cho(pg, pg.main_frame, kq)
+        i, kq = tim()
+        n += 1
+    return i
+
+
+def dien_san(bam, bam_ham, chu_tri="", phoi_hop=(), xem=(), y_kien="", chan=False):
+    """Mở hộp chuyển xử lý của văn bản trên thẻ điền sẵn, chọn người nhận, ghi ý kiến, rồi DỪNG.
+    Người dùng tự xem lại và tự bấm Chuyển. chan=True: vô hiệu hóa hàm gửi (chỉ để kiểm thử)."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise LoiKetNoi("thieu_playwright", "Máy chưa cài Playwright. Mở PowerShell gõ: pip install playwright")
+    with sync_playwright() as p:
+        try:
+            tr = p.chromium.connect_over_cdp(CDP, timeout=8000)
+        except Exception:
+            raise LoiKetNoi("chua_mo_chrome", "Cửa sổ Chrome của công cụ đang đóng.")
+        pg, moi = _the_ten(tr, TEN_DIEN)
+        if not moi:
+            try:
+                dang_mo = pg.evaluate(f"(() => {{ const m = document.querySelector('{HOP}'); return !!(m && (m.offsetWidth || m.offsetHeight)); }})()")
+            except Exception:
+                dang_mo = False
+            if dang_mo:
+                pg.bring_to_front()
+                raise LoiKetNoi("dang_mo_hop", "Hộp chuyển của văn bản trước vẫn đang mở ở thẻ Điền sẵn. Bấm Chuyển hoặc đóng hộp đó trước.")
+        mo_danh_sach_moi(pg, TEN_DIEN)
+        i = _dong_cua_bam(pg, bam, bam_ham)
+        if i is None:
+            raise LoiKetNoi("khong_con", "Văn bản không còn trong danh sách chờ xử lý trên QLVB (có thể đã được chuyển).")
+        if chan:
+            pg.evaluate(CHAN_JS)
+        o = pg.evaluate_handle("""(i) => { const b = document.querySelector('table#dt_basic'); const h = b.tHead.rows[b.tHead.rows.length-1];
+            return [...b.tBodies].flatMap(t => [...t.rows]).filter(r => r !== h && r.cells.length > 3)[i].cells[2]; }""", i).as_element()
+        o.scroll_into_view_if_needed()
+        o.click()
+        try:
+            pg.wait_for_function("""() => [...document.querySelectorAll('button')].some(b => (b.offsetWidth || b.offsetHeight)
+                && b.textContent.trim() === 'Chuyển xử lý' && (b.getAttribute('onclick') || '').trim().startsWith('chuyenTiepVanBanV2'))""", timeout=15000)
+        except Exception:
+            raise LoiKetNoi("khong_ro_nut", "Không thấy nút Chuyển xử lý của văn bản (tài khoản có thể không có quyền chuyển văn bản này).")
+        if chan:
+            pg.evaluate(CHAN_JS)
+        nut = [b for b in pg.query_selector_all("button") if b.is_visible() and (b.text_content() or "").strip() == "Chuyển xử lý"
+               and (b.get_attribute("onclick") or "").strip().startswith("chuyenTiepVanBanV2") and (b.get_attribute("id") or "") not in NUT_CAM]
+        if len(nut) != 1:
+            raise LoiKetNoi("khong_ro_nut", "Không xác định chắc nút Chuyển xử lý. Công cụ dừng để an toàn.")
+        nut[0].click()
+        try:
+            pg.wait_for_function(f"""() => {{ const m = document.querySelector('{HOP}'); return m && (m.offsetWidth || m.offsetHeight)
+                && m.querySelectorAll('input[name="rdo_chuyentiep"]').length > 0; }}""", timeout=20000)
+        except Exception:
+            raise LoiKetNoi("khong_mo_hop", "Hộp chuyển xử lý không mở hoặc chưa tải danh sách người nhận.")
+        pg.wait_for_timeout(800)
+        nguoi_nhan = pg.evaluate(NGUOI_NHAN_JS, HOP)
+        hop = pg.query_selector(HOP)
+        khong_thay = []
+
+        def chon(nhom, gia_tri):
+            for el in hop.query_selector_all(f'input[name="{NHOM_CHON[nhom]}"]'):
+                if el.get_attribute("value") == gia_tri:
+                    if not el.is_checked():
+                        el.check()
+                    return True
+            khong_thay.append(gia_tri)
+            return False
+        if chu_tri:
+            chon("chu_tri", chu_tri)
+        for v in phoi_hop:
+            if v != chu_tri:
+                chon("phoi_hop", v)
+        for v in xem:
+            chon("xem", v)
+        if y_kien:
+            pg.fill(f"{HOP} #txtCommentChuyenTiep", y_kien)
+        da_chon = pg.evaluate(DA_CHON_JS, HOP)
+        bi_chan = pg.evaluate("window.__tlcv_bi_chan || 0") if chan else 0
+        if not chan:
+            pg.bring_to_front()
+        # Không gọi tr.close(): để nguyên hộp cho người dùng xem và tự bấm Chuyển.
+    return dict(nguoi_nhan=nguoi_nhan, da_chon=da_chon, khong_thay=khong_thay, bi_chan=bi_chan)
+
+
+def dong_the_dien():
+    """Đóng thẻ điền sẵn (dùng sau khi kiểm thử ở chế độ chặn gửi)."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        tr = p.chromium.connect_over_cdp(CDP, timeout=8000)
+        pg, _ = _the_ten(tr, TEN_DIEN, tao=False)
+        if pg:
+            pg.close()
+
+
+def lay_danh_sach():
+    """Trả về (các dòng đã ghép cột, thông tin gồm 'tong' là số trên menu). TLCV_HTML_GIA: đọc trang giả để kiểm thử."""
+    gia = os.environ.get("TLCV_HTML_GIA")
+    if gia:
+        with open(gia, encoding="utf-8", errors="ignore") as f:
+            html = f.read()
+        m = re.search(r"Văn bản đến chờ xử lý \((\d+)\)", html)
+        bang, cac_trang, tong = None, [(os.path.basename(gia), html)], (int(m.group(1)) if m else None)
+    else:
+        bang, cac_trang, tong = doc_tu_chrome()
+    if tong == 0:
+        return [], dict(cot=[], trang=0, tong=0)
+    if bang:
+        tieu_de, du_lieu, so_trang = bang["td"], bang["dong"], bang["trang"]
+    else:
+        tieu_de, du_lieu, _ = chon_tot_nhat(cac_trang)
+        so_trang = 1
+    if not tieu_de:
+        raise LoiKetNoi("khong_thay_ds", "Không tìm thấy danh sách văn bản đến trên QLVB. Có thể QLVB đã đổi giao diện.")
+    cot, dong = thanh_dong(tieu_de, du_lieu)
+    if "trich_yeu" not in cot or khop_tieu_de(tieu_de)[1] < 2:
+        raise LoiKetNoi("khong_thay_ds", "Trang đang mở không phải danh sách văn bản đến.")
+    return dong, dict(cot=list(cot), trang=so_trang, tong=tong)
+
+
+THAM_DO_JS = r"""
+() => {
+  const bd = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().replace(/\s+/g," ").trim();
+  const NHAN = %s;
+  const hinh = t => { t = t.replace(/\s+/g," ").trim(); if (!t) return ""; if (t.length > 40) return "chữ(" + t.length + ")";
+    return t.replace(/[0-9]+/g,"9").replace(/[^\s0-9\/.:,;()\-–]+/g,"a").replace(/a(\s+a)+/g, m => "a×" + m.split(/\s+/).length); };
+  const ten = e => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + [...e.classList].slice(0,3).map(c => "." + c).join("");
+  const la = e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+  const ra = {bang: [], nhan: [], lap: []};
+  document.querySelectorAll("table").forEach((t, i) => {
+    const rows = [...t.rows]; if (rows.length < 10) return;
+    const mau = rows.slice(0, 3).map(r => [...r.cells].map(c => [c, ...c.querySelectorAll("*")].filter(la).slice(0, 14)
+       .map(e => { let duong = [], x = e; while (x && x !== c) { duong.unshift(ten(x)); x = x.parentElement; } return (duong.join(" > ") || "(ô)") + " = " + hinh([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ")); })));
+    ra.bang.push({i, chon: ten(t), dong: rows.length, cha: t.parentElement ? ten(t.parentElement) : "", mau});
+  });
+  document.querySelectorAll("th,td,div,span,label,a,b,strong").forEach(e => { const t = (e.innerText || "").trim(); if (t.length && t.length <= 30 && la(e) && NHAN.some(x => bd(t) === x || bd(t).startsWith(x + " ") || bd(t) === x + ":")) ra.nhan.push(ten(e) + " = " + t); });
+  document.querySelectorAll("*").forEach(e => { const k = [...e.children]; if (k.length < 10) return; const sig = ten(k[0]).replace(/#.*?(?=\.|$)/, ""); const n = k.filter(x => ten(x).replace(/#.*?(?=\.|$)/, "") === sig).length; if (n >= 10) ra.lap.push(ten(e) + " : " + n + " × " + sig); });
+  ra.nhan = [...new Set(ra.nhan)].slice(0, 40); ra.lap = [...new Set(ra.lap)].slice(0, 25);
+  return ra;
+}
+"""
+
+
+def tham_do():
+    """Bố cục bên trong danh sách, KHÔNG in nội dung: chữ được thay bằng hình dạng (số -> 9, chữ -> a)."""
+    from playwright.sync_api import sync_playwright
+    nhan = sorted({x for v in COT.values() for x in v} | {"stt", "ngay den", "so den", "nguoi ky", "trang thai", "do khan"})
+    js = THAM_DO_JS % json.dumps(nhan)
+    with sync_playwright() as p:
+        tr = p.chromium.connect_over_cdp(CDP, timeout=8000)
+        for c in tr.contexts:
+            for pg in c.pages:
+                if MIEN not in (pg.url or ""):
+                    continue
+                for fr in pg.frames:
+                    try:
+                        kq = fr.evaluate(js)
+                    except Exception as e:
+                        print("Khung", urlparse(fr.url).path, "lỗi:", type(e).__name__)
+                        continue
+                    print(f"=== Khung {urlparse(fr.url).path}")
+                    for b in kq["bang"]:
+                        print(f"Bảng {b['i']} {b['chon']} ({b['dong']} dòng), nằm trong {b['cha']}")
+                        for j, h in enumerate(b["mau"]):
+                            print(f"  dòng {j}:")
+                            for k, o in enumerate(h):
+                                for x in o:
+                                    print(f"     ô {k}: {x}")
+                    print("Nhãn tên cột tìm thấy:", *(kq["nhan"] or ["(không có)"]), sep="\n   ")
+                    print("Khối lặp lại >= 10 lần:", *(kq["lap"] or ["(không có)"]), sep="\n   ")
+
+
+def cau_truc(cac_trang):
+    """In cấu trúc bảng, KHÔNG in nội dung ô: chỉ tên cột của dòng tiêu đề, số dòng, số cột."""
+    for nhan, html in cac_trang:
+        b = BangHTML(); b.feed(html)
+        hang_div = len(re.findall(r'role="row"', html))
+        print(f"Khung {nhan}: {len(b.bang)} bảng" + (f", {hang_div} hàng dạng role=row" if hang_div else ""))
+        for i, t in enumerate(b.bang):
+            rong = max((len(h) for h in t), default=0)
+            td = max(t[:3], key=lambda h: khop_tieu_de(h)[1]) if t else []
+            diem = khop_tieu_de(td)[1] if td else 0
+            nhan_cot = " | ".join(td) if diem >= 2 and all(len(o) <= 40 for o in td) else "(không in: không giống dòng tên cột)"
+            print(f"   bảng {i}: {len(t)} dòng, {rong} cột, khớp {diem} tên cột quen. Tiêu đề: {nhan_cot}")
+
+
+def chon_tot_nhat(cac_trang):
+    tot = (None, None, -1, 0)
+    for _, html in cac_trang:
+        td, dl, diem = chon_bang(html or "")
+        if td and (diem, len(dl)) > (tot[2], tot[3]):
+            tot = (td, dl, diem, len(dl))
+    return tot[0], tot[1], max(tot[2], 0)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Lấy danh sách văn bản đến từ QLVB vào Trợ lý phân công văn (dùng khi cần kiểm tra; bình thường công cụ tự lấy).")
+    ap.add_argument("--tu-html", metavar="TEP", help="Đọc từ tệp .html đã lưu thay vì từ Chrome.")
+    ap.add_argument("--xem-thu", action="store_true", help="In 5 dòng đầu đọc được (có nội dung), không nạp.")
+    ap.add_argument("--tham-do", action="store_true", help="Xem bố cục bên trong danh sách (không in nội dung).")
+    ap.add_argument("--cau-truc", action="store_true", help="Chỉ in cột nhận ra và số dòng, không in nội dung, không nạp.")
+    a = ap.parse_args()
+    if a.tham_do:
+        return tham_do()
+    if a.tu_html:
+        os.environ["TLCV_HTML_GIA"] = a.tu_html
+    try:
+        dong, tt = lay_danh_sach()
+    except LoiKetNoi as e:
+        sys.exit(str(e))
+    print(f"Đọc {len(dong)} dòng qua {tt['trang']} trang. Cột nhận ra: {', '.join(tt['cot'])}")
+    if a.cau_truc:
+        trong = sum(1 for d in dong if len(d.get("trich_yeu", "")) < 5)
+        lap = sum(1 for d in dong if len(d.get("trich_yeu", "")) > 40 and d["trich_yeu"][:30] in d["trich_yeu"][30:])
+        print(f"Dòng thiếu trích yếu: {trong}. Trích yếu bị lặp chữ: {lap}. Có cột độ mật: {'có' if 'do_mat' in tt['cot'] else 'không'}.")
+        return
+    if a.xem_thu:
+        for d in dong[:5]:
+            print("  ", d)
+        return
+    nap(dong)
+
+
+if __name__ == "__main__":
+    main()

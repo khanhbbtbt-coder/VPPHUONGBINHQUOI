@@ -1,0 +1,558 @@
+{
+  "ten_ho_so": "UBND phường Bình Quới (Văn phòng HĐND và UBND)",
+  "don_vi": [
+    {
+      "ma": "VP",
+      "ten": "Văn phòng HĐND và UBND",
+      "ngan": "Văn phòng",
+      "can_cu": "Khoản 1 Điều 15 NĐ 150/2025/NĐ-CP, sửa đổi bởi NĐ 370/2025/NĐ-CP",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "STP",
+        "BTP",
+        "TTTP",
+        "TTCP",
+        "SNGV",
+        "NCPC",
+        "HĐND",
+        "BTCD"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Văn phòng, điều hành",
+          "tu_khoa": [
+            "chương trình công tác",
+            "kỳ họp hội đồng nhân dân",
+            "tiếp xúc cử tri",
+            "kiến nghị cử tri",
+            "lịch tiếp công dân",
+            "quy chế làm việc",
+            "giao ban định kỳ",
+            "hệ thống quản lý văn bản",
+            "an toàn thông tin",
+            "an ninh thông tin",
+            "bí mật nhà nước",
+            "tổ công nghệ thông tin"
+          ]
+        },
+        {
+          "ten": "Tiếp công dân, khiếu nại, tố cáo, phòng chống tham nhũng",
+          "tu_khoa": [
+            "tiếp công dân",
+            "khiếu nại",
+            "tố cáo",
+            "đơn thư",
+            "phòng, chống tham nhũng",
+            "phòng chống tham nhũng",
+            "kê khai tài sản, thu nhập",
+            "kết luận thanh tra"
+          ]
+        },
+        {
+          "ten": "Tư pháp",
+          "tu_khoa": [
+            "hộ tịch",
+            "chứng thực",
+            "khai sinh",
+            "khai tử",
+            "đăng ký kết hôn",
+            "hòa giải ở cơ sở",
+            "trợ giúp pháp lý",
+            "phổ biến, giáo dục pháp luật",
+            "phổ biến giáo dục pháp luật",
+            "nuôi con nuôi",
+            "văn bản quy phạm pháp luật",
+            "xử lý vi phạm hành chính",
+            "theo dõi thi hành pháp luật",
+            "ngày pháp luật",
+            "tiếp cận pháp luật",
+            "tư pháp"
+          ]
+        },
+        {
+          "ten": "Đối ngoại",
+          "tu_khoa": [
+            "công tác đối ngoại",
+            "đoàn ra",
+            "đoàn vào",
+            "khách nước ngoài"
+          ]
+        }
+      ],
+      "nhan_don_thu": true
+    },
+    {
+      "ma": "KTHTDT",
+      "ten": "Phòng Kinh tế, Hạ tầng và Đô thị",
+      "ngan": "P. KTHTĐT",
+      "can_cu": "Khoản 2 Điều 15 NĐ 150/2025/NĐ-CP",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "SXD",
+        "BXD",
+        "STC",
+        "BTC",
+        "SNNMT",
+        "BNNMT",
+        "SCT",
+        "BCT",
+        "SQHKT",
+        "TCT",
+        "THUE",
+        "ĐT",
+        "KT",
+        "QLCS"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Tài chính - Kế hoạch",
+          "tu_khoa": [
+            "ngân sách",
+            "dự toán",
+            "quyết toán",
+            "tài sản công",
+            "tài chính",
+            "đầu tư công",
+            "kế hoạch vốn",
+            "giải ngân",
+            "thống kê",
+            "hộ kinh doanh",
+            "hợp tác xã",
+            "tổ hợp tác",
+            "hỗ trợ doanh nghiệp",
+            "kinh tế tập thể",
+            "thuế",
+            "phát triển kinh tế - xã hội",
+            "tăng trưởng kinh tế"
+          ]
+        },
+        {
+          "ten": "Xây dựng, đô thị, giao thông",
+          "tu_khoa": [
+            "trật tự xây dựng",
+            "giấy phép xây dựng",
+            "hoạt động xây dựng",
+            "quy hoạch",
+            "kiến trúc",
+            "phát triển đô thị",
+            "hạ tầng kỹ thuật",
+            "thoát nước",
+            "cấp nước",
+            "ngập nước",
+            "chiếu sáng",
+            "cây xanh",
+            "nghĩa trang",
+            "vỉa hè",
+            "lòng đường",
+            "giao thông",
+            "nhà ở",
+            "nhà chung cư",
+            "chung cư",
+            "vật liệu xây dựng",
+            "số nhà",
+            "công trình ngầm",
+            "trật tự đô thị"
+          ]
+        },
+        {
+          "ten": "Công Thương",
+          "tu_khoa": [
+            "thương mại",
+            "bình ổn thị trường",
+            "hàng giả",
+            "gian lận thương mại",
+            "chợ",
+            "công nghiệp",
+            "xăng dầu",
+            "điện lực",
+            "tiết kiệm điện",
+            "khuyến mại"
+          ]
+        },
+        {
+          "ten": "Đất đai, nông nghiệp, môi trường",
+          "tu_khoa": [
+            "đất đai",
+            "quyền sử dụng đất",
+            "giấy chứng nhận quyền sử dụng đất",
+            "bảng giá đất",
+            "giá đất",
+            "môi trường",
+            "chất thải",
+            "rác thải",
+            "tài nguyên nước",
+            "khoáng sản",
+            "phòng, chống thiên tai",
+            "phòng chống thiên tai",
+            "triều cường",
+            "sạt lở",
+            "nông nghiệp",
+            "thủy lợi",
+            "thủy sản",
+            "chăn nuôi",
+            "thú y",
+            "dịch tả lợn",
+            "bệnh dại",
+            "giảm nghèo",
+            "hộ nghèo",
+            "nông thôn mới",
+            "tiếng ồn"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "VHXH",
+      "ten": "Phòng Văn hóa - Xã hội",
+      "ngan": "P. VHXH",
+      "can_cu": "Khoản 3 Điều 15 NĐ 150/2025/NĐ-CP, sửa đổi bởi NĐ 370/2025/NĐ-CP",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "SNV",
+        "BNV",
+        "SGDĐT",
+        "BGDĐT",
+        "SYT",
+        "BYT",
+        "SVHTT",
+        "BVHTTDL",
+        "SDL",
+        "SKHCN",
+        "BKHCN",
+        "BHXH",
+        "VX",
+        "VHXH"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Nội vụ, lao động, người có công",
+          "tu_khoa": [
+            "tổ chức bộ máy",
+            "biên chế",
+            "vị trí việc làm",
+            "cán bộ, công chức",
+            "công chức, viên chức",
+            "tuyển dụng",
+            "nâng bậc lương",
+            "tiền lương",
+            "cải cách hành chính",
+            "thi đua",
+            "khen thưởng",
+            "văn thư",
+            "lưu trữ",
+            "thanh niên",
+            "việc làm",
+            "bảo hiểm xã hội",
+            "an toàn, vệ sinh lao động",
+            "an toàn lao động",
+            "lao động",
+            "người có công",
+            "thương binh",
+            "liệt sĩ",
+            "bình đẳng giới",
+            "dân tộc",
+            "tôn giáo",
+            "tín ngưỡng",
+            "địa giới đơn vị hành chính",
+            "khu phố",
+            "tiền thưởng"
+          ]
+        },
+        {
+          "ten": "Giáo dục và Đào tạo",
+          "tu_khoa": [
+            "giáo dục",
+            "mầm non",
+            "tiểu học",
+            "trung học cơ sở",
+            "tuyển sinh",
+            "học sinh",
+            "trường học",
+            "năm học",
+            "dạy thêm",
+            "học phí",
+            "phổ cập"
+          ]
+        },
+        {
+          "ten": "Văn hóa, thể thao, khoa học, thông tin",
+          "tu_khoa": [
+            "văn hóa",
+            "gia đình",
+            "thể dục",
+            "thể thao",
+            "du lịch",
+            "quảng cáo",
+            "báo chí",
+            "tuyên truyền",
+            "thông tin cơ sở",
+            "lễ hội",
+            "di tích",
+            "khoa học",
+            "đổi mới sáng tạo",
+            "sở hữu trí tuệ",
+            "đo lường",
+            "chuyển đổi số",
+            "chính quyền số",
+            "kỹ năng số",
+            "bình dân học vụ số",
+            "công nghệ thông tin",
+            "chữ ký số",
+            "giao dịch điện tử",
+            "bưu chính",
+            "karaoke"
+          ]
+        },
+        {
+          "ten": "Y tế, bảo trợ xã hội",
+          "tu_khoa": [
+            "y tế",
+            "khám bệnh",
+            "khám sức khỏe",
+            "dịch bệnh",
+            "sốt xuất huyết",
+            "tay chân miệng",
+            "tiêm chủng",
+            "dân số",
+            "trẻ em",
+            "tệ nạn xã hội",
+            "bảo trợ xã hội",
+            "trợ cấp xã hội",
+            "người cao tuổi",
+            "người khuyết tật",
+            "an toàn thực phẩm",
+            "bảo hiểm y tế",
+            "dược",
+            "mỹ phẩm"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "BQLDA",
+      "ten": "Ban Quản lý dự án đầu tư xây dựng phường",
+      "ngan": "Ban QLDA",
+      "can_cu": "Điều 3 Quy định kèm Quyết định 565/QĐ-UBND ngày 07/5/2026 của UBND phường",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "BTTĐC",
+        "BQLDA",
+        "QLDA"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Bồi thường, giải phóng mặt bằng",
+          "tu_khoa": [
+            "bồi thường, hỗ trợ, tái định cư",
+            "bồi thường",
+            "tái định cư",
+            "giải phóng mặt bằng",
+            "thu hồi đất",
+            "kiểm đếm",
+            "phương án bồi thường",
+            "khu đô thị mới bình quới"
+          ]
+        },
+        {
+          "ten": "Quản lý dự án, quỹ đất",
+          "tu_khoa": [
+            "ban quản lý dự án",
+            "quản lý dự án",
+            "chủ đầu tư",
+            "lựa chọn nhà thầu",
+            "đấu thầu",
+            "quỹ đất",
+            "đấu giá quyền sử dụng đất",
+            "chuẩn bị đầu tư",
+            "dự án đầu tư công"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "PVHCC",
+      "ten": "Trung tâm Phục vụ hành chính công phường",
+      "ngan": "TT PVHCC",
+      "can_cu": "Chưa có văn bản của phường. Từ khóa do công cụ đặt tạm, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "TTPVHCC",
+        "PVHCC"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Tiếp nhận, trả kết quả thủ tục",
+          "tu_khoa": [
+            "thủ tục hành chính",
+            "một cửa",
+            "một cửa liên thông",
+            "cổng dịch vụ công",
+            "dịch vụ công trực tuyến",
+            "phục vụ hành chính công",
+            "hồ sơ trễ hạn",
+            "phí, lệ phí"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "CUDVC",
+      "ten": "Trung tâm Cung ứng dịch vụ công phường",
+      "ngan": "TT CƯDVC",
+      "can_cu": "Chưa có văn bản của phường. Từ khóa do công cụ đặt tạm, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "ky_hieu": [],
+      "linh_vuc": [
+        {
+          "ten": "Dịch vụ công ích, sự kiện",
+          "tu_khoa": [
+            "cung ứng dịch vụ công",
+            "dịch vụ công ích",
+            "nhà văn hóa",
+            "trung tâm văn hóa",
+            "thu gom rác",
+            "hội thi",
+            "hội diễn",
+            "đài truyền thanh"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "TYT",
+      "ten": "Trạm Y tế phường",
+      "ngan": "Trạm Y tế",
+      "can_cu": "Chưa có văn bản của phường. Từ khóa do công cụ đặt tạm, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "TTKSBT"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Chuyên môn y tế",
+          "tu_khoa": [
+            "trạm y tế",
+            "tiêm chủng",
+            "sốt xuất huyết",
+            "tay chân miệng",
+            "khám sức khỏe",
+            "dịch bệnh",
+            "khám bệnh",
+            "diệt lăng quăng"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "CA",
+      "ten": "Công an phường",
+      "ngan": "Công an",
+      "can_cu": "Chưa có văn bản của phường. Từ khóa do công cụ đặt tạm, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "CATP",
+        "BCA",
+        "CAP",
+        "PC07"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "An ninh, trật tự",
+          "tu_khoa": [
+            "an ninh trật tự",
+            "an ninh, trật tự",
+            "phòng cháy",
+            "chữa cháy",
+            "cứu nạn",
+            "ma túy",
+            "tội phạm",
+            "cư trú",
+            "căn cước",
+            "định danh điện tử",
+            "vneid",
+            "đề án 06",
+            "an ninh mạng",
+            "bí mật nhà nước",
+            "trật tự an toàn giao thông",
+            "pháo"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "QS",
+      "ten": "Ban Chỉ huy Quân sự phường",
+      "ngan": "BCH Quân sự",
+      "can_cu": "Chưa có văn bản của phường. Từ khóa do công cụ đặt tạm, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "ky_hieu": [
+        "BTL",
+        "BQP",
+        "BCHQS"
+      ],
+      "linh_vuc": [
+        {
+          "ten": "Quân sự, quốc phòng",
+          "tu_khoa": [
+            "nghĩa vụ quân sự",
+            "tuyển quân",
+            "gọi công dân nhập ngũ",
+            "dân quân",
+            "quốc phòng",
+            "quân sự",
+            "dự bị động viên",
+            "phòng thủ dân sự",
+            "hậu phương quân đội"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "TRUONG",
+      "ten": "Các trường công lập thuộc phường",
+      "ngan": "Các trường",
+      "can_cu": "Chưa có văn bản của phường. Từ khóa do công cụ đặt tạm, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "chi_phoi_hop": true,
+      "ky_hieu": [],
+      "linh_vuc": [
+        {
+          "ten": "Thực hiện tại trường",
+          "tu_khoa": [
+            "học sinh",
+            "trường học",
+            "mầm non",
+            "tiểu học",
+            "trung học cơ sở",
+            "tuyển sinh",
+            "năm học",
+            "các trường"
+          ]
+        }
+      ]
+    },
+    {
+      "ma": "MTTQ",
+      "ten": "Ủy ban MTTQ Việt Nam phường và các đoàn thể",
+      "ngan": "MTTQ, đoàn thể",
+      "can_cu": "Không thuộc UBND phường. Chỉ gợi ý phối hợp, cần Chánh Văn phòng xác nhận",
+      "da_xac_nhan": false,
+      "chi_phoi_hop": true,
+      "ky_hieu": [],
+      "linh_vuc": [
+        {
+          "ten": "Phối hợp vận động",
+          "tu_khoa": [
+            "mặt trận tổ quốc",
+            "phản biện xã hội",
+            "đoàn thanh niên",
+            "hội liên hiệp phụ nữ",
+            "cựu chiến binh",
+            "vận động nhân dân",
+            "toàn dân đoàn kết"
+          ]
+        }
+      ]
+    }
+  ]
+}
