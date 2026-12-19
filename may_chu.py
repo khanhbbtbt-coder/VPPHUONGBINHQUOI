@@ -68,7 +68,7 @@ def thiet_lap():
     except (OSError, ValueError):
         t = {}
     return dict(ho_so=t.get("ho_so") if t.get("ho_so") in HO_SO else "phuong", chu_ky_phut=max(3, int(t.get("chu_ky_phut") or 10)),
-                tu_kiem_tra_cap_nhat=t.get("tu_kiem_tra_cap_nhat", True) is not False)
+                tu_kiem_tra_cap_nhat=t.get("tu_kiem_tra_cap_nhat", True) is not False, tu_chuyen=t.get("tu_chuyen") is True)
 
 
 def ho_so():
@@ -413,6 +413,112 @@ def duyet(ds):
             c.close()
 
 
+CHUYEN = dict(dang=None, lan=0, loai="", thong_diep="", id=None)
+HANG_CHUYEN = []
+khoa_hang = threading.Condition()
+
+
+def _sua_qd(i, **them):
+    with khoa_ghi:
+        c = csdl()
+        try:
+            r = c.execute("SELECT qd FROM cv WHERE id=?", (i,)).fetchone()
+            if r and r["qd"]:
+                qd = json.loads(r["qd"])
+                qd.update(them)
+                c.execute("UPDATE cv SET qd=? WHERE id=?", (json.dumps(qd, ensure_ascii=False), i))
+                c.commit()
+        finally:
+            c.close()
+
+
+def xep_chuyen(ids):
+    """Đưa văn bản đã duyệt, lấy từ QLVB, vào hàng chờ chuyển trên QLVB (chuyển lần lượt từng văn bản ở luồng nền)."""
+    so = 0
+    c = csdl()
+    try:
+        cac = [c.execute("SELECT id, tt, trang_thai FROM cv WHERE id=?", (int(i),)).fetchone() for i in ids]
+    finally:
+        c.close()
+    for r in cac:
+        if not r or r["trang_thai"] != "duyet" or json.loads(r["tt"]).get("nguon") != "qlvb":
+            continue
+        with khoa_hang:
+            if r["id"] in HANG_CHUYEN or CHUYEN["dang"] == r["id"]:
+                continue
+            _sua_qd(r["id"], chuyen=dict(tt="cho", luc=datetime.now().isoformat(timespec="seconds"), tb="Đang chờ chuyển trên QLVB."))
+            HANG_CHUYEN.append(r["id"])
+            khoa_hang.notify()
+            so += 1
+    return so
+
+
+def chuyen_mot(i):
+    """Chuyển một văn bản đã duyệt trên QLVB: mở hộp chuyển ở thẻ Điền sẵn, chọn người nhận, ghi ý kiến, kiểm tra khớp rồi bấm Chuyển.
+    Không khớp hoặc QLVB không nhận: dừng, để nguyên hộp đã điền cho người dùng xem."""
+    c = csdl()
+    try:
+        r = c.execute("SELECT * FROM cv WHERE id=?", (i,)).fetchone()
+    finally:
+        c.close()
+    if not r or r["trang_thai"] != "duyet" or not r["qd"]:
+        return
+    qd = json.loads(r["qd"])
+    dv = {d["ma"]: d for d in don_vi()}
+    gan = {m: dv[m].get("nhan_qlvb", "") for m in [qd["chu_tri"], *qd["phoi_hop"]] if m in dv}
+    thieu = [dv[m]["ngan"] for m, v in gan.items() if not v]
+    luc = datetime.now().isoformat(timespec="seconds")
+    if thieu:
+        _sua_qd(i, chuyen=dict(tt="loi", luc=luc, tb="Chưa chuyển: chưa gắn người nhận QLVB cho " + ", ".join(thieu)
+                               + ". Gắn ở mục Đơn vị và cài đặt, hoặc bấm Điền sẵn trên QLVB để chuyển tay."))
+        CHUYEN.update(loai="thieu_nguoi_nhan", thong_diep="Chưa gắn người nhận QLVB cho " + ", ".join(thieu) + ".")
+        return
+    _sua_qd(i, chuyen=dict(tt="dang", luc=luc, tb="Đang chuyển trên QLVB…"))
+    gia = os.environ.get("TLCV_GIA_CHUYEN")  # kiểm thử: không chạm QLVB, giả kết quả
+    with khoa_dien:
+        if gia:
+            time.sleep(0.3)
+            kq = dict(gui=dict(ok=gia == "ok", ly_do="QLVB báo: Thực hiện thành công." if gia == "ok" else "QLVB không nhận: thử nghiệm."), nguoi_nhan=[])
+        elif KIEM_THU:
+            kq = dict(gui=dict(ok=False, ly_do="Không chuyển trên QLVB khi đang kiểm thử."), nguoi_nhan=[])
+        else:
+            kq = ket_noi_qlvb.dien_san(r["bam"], lambda d: bam_dong(chuan_dong(d)), chu_tri=gan[qd["chu_tri"]],
+                                       phoi_hop=[gan[m] for m in qd["phoi_hop"]], y_kien=qd.get("y_kien", ""), gui=True)
+    if kq.get("nguoi_nhan"):
+        with open(os.path.join(thu_muc(), "nguoi_nhan_qlvb.json"), "w", encoding="utf-8") as f:
+            json.dump(kq["nguoi_nhan"], f, ensure_ascii=False, indent=1)
+    g = kq.get("gui") or dict(ok=False, ly_do="Không rõ kết quả.")
+    luc = datetime.now().isoformat(timespec="seconds")
+    if g["ok"]:
+        _sua_qd(i, chuyen=dict(tt="xong", luc=luc, tb=g["ly_do"]), tu_dong_chuyen=luc)
+        doi_trang_thai([i], "xong")
+        CHUYEN.update(loai="ok", thong_diep="Đã chuyển trên QLVB.")
+    else:
+        _sua_qd(i, chuyen=dict(tt="loi", luc=luc, tb="Chưa chuyển: " + g["ly_do"] + " Hộp chuyển đã điền sẵn ở thẻ Điền sẵn trong cửa sổ Chrome của công cụ; xem lại rồi tự bấm Chuyển."))
+        CHUYEN.update(loai="loi", thong_diep="Chưa chuyển được: " + g["ly_do"])
+
+
+def vong_chuyen():
+    while True:
+        with khoa_hang:
+            while not HANG_CHUYEN:
+                khoa_hang.wait()
+            i = HANG_CHUYEN.pop(0)
+            CHUYEN.update(dang=i, id=i)
+        try:
+            chuyen_mot(i)
+        except ket_noi_qlvb.LoiKetNoi as e:
+            _sua_qd(i, chuyen=dict(tt="loi", luc=datetime.now().isoformat(timespec="seconds"), tb="Chưa chuyển: " + str(e)))
+            CHUYEN.update(loai=e.ma, thong_diep=str(e))
+        except Exception as e:
+            ghi_loi_he_thong(type(e), e, e.__traceback__)
+            _sua_qd(i, chuyen=dict(tt="loi", luc=datetime.now().isoformat(timespec="seconds"), tb="Chưa chuyển: lỗi trong công cụ, chi tiết ở loi.txt."))
+            CHUYEN.update(loai="loi", thong_diep="Lỗi khi chuyển trên QLVB.")
+        finally:
+            CHUYEN.update(dang=None, lan=CHUYEN["lan"] + 1)
+            ghi_nhat_ky(f"chuyen | {CHUYEN['loai']}")
+
+
 def doi_trang_thai(ids, tt):
     with khoa_ghi:
         c = csdl()
@@ -739,6 +845,8 @@ def luu_thiet_lap(moi):
             t["chu_ky_phut"] = min(60, max(3, int(moi["chu_ky_phut"])))
         if "tu_kiem_tra_cap_nhat" in moi:
             t["tu_kiem_tra_cap_nhat"] = bool(moi["tu_kiem_tra_cap_nhat"])
+        if "tu_chuyen" in moi:
+            t["tu_chuyen"] = moi["tu_chuyen"] is True
         with open(THIET_LAP, "w", encoding="utf-8") as f:
             json.dump(t, f, ensure_ascii=False, indent=2)
     if "khoi_dong_cung_may" in moi:
@@ -1005,7 +1113,8 @@ class XuLy(BaseHTTPRequestHandler):
                 c = csdl()
                 try:
                     return dict(don_vi=don_vi(), ds=[dong_ra(r) for r in c.execute("SELECT * FROM cv ORDER BY id").fetchall()],
-                                ho_so=ho_so(), cac_ho_so=HO_SO, nguoi_nhan=nguoi_nhan_qlvb(), tu_dong=not KIEM_THU or bool(os.environ.get("TLCV_HTML_GIA")))
+                                ho_so=ho_so(), cac_ho_so=HO_SO, nguoi_nhan=nguoi_nhan_qlvb(), tu_dong=not KIEM_THU or bool(os.environ.get("TLCV_HTML_GIA")),
+                                tu_chuyen=thiet_lap()["tu_chuyen"])
                 finally:
                     c.close()
             return self._chay(lay)
@@ -1022,7 +1131,9 @@ class XuLy(BaseHTTPRequestHandler):
             return self._gui(200, dict(CAP, co_ban_truoc=cap_nhat.co_ban_truoc(GOC), cho_phep=cho_phep_cap_nhat(), loi_lan_truoc=loi))
         if u.path == "/api/thiet-lap":
             return self._chay(lambda: dict(chu_ky_phut=thiet_lap()["chu_ky_phut"], khoi_dong_cung_may=False if KIEM_THU else khoi_dong_cung_may(),
-                                           tu_kiem_tra_cap_nhat=thiet_lap()["tu_kiem_tra_cap_nhat"], phien_ban=PHIEN_BAN))
+                                           tu_kiem_tra_cap_nhat=thiet_lap()["tu_kiem_tra_cap_nhat"], tu_chuyen=thiet_lap()["tu_chuyen"], phien_ban=PHIEN_BAN))
+        if u.path == "/api/chuyen":
+            return self._gui(200, dict(CHUYEN, hang=len(HANG_CHUYEN), tu_chuyen=thiet_lap()["tu_chuyen"]))
         if u.path == "/api/xuat":
             return self._gui(200, xuat_excel(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         if u.path == "/api/tep":
@@ -1088,6 +1199,10 @@ class XuLy(BaseHTTPRequestHandler):
                 return dict(ok=True)
             if d == "/api/duyet":
                 duyet(j["ds"])
+                if thiet_lap()["tu_chuyen"]:
+                    return dict(ok=True, xep_chuyen=xep_chuyen([x["id"] for x in j["ds"]]))
+            elif d == "/api/chuyen":
+                return dict(ok=True, xep_chuyen=xep_chuyen([j["id"]]))
             elif d == "/api/trang-thai":
                 doi_trang_thai(j["ids"], j["trang_thai"])
             elif d == "/api/don-vi":
@@ -1155,6 +1270,8 @@ if __name__ == "__main__":
             mo_chrome(moi=True)
         threading.Thread(target=vong_tu_dong, daemon=True).start()
         threading.Thread(target=vong_cap_nhat, daemon=True).start()
+    if not KIEM_THU or os.environ.get("TLCV_GIA_CHUYEN"):
+        threading.Thread(target=vong_chuyen, daemon=True).start()
     elif os.environ.get("TLCV_HTML_GIA"):
         pass  # kiểm thử /api/keo bằng trang giả, không chạy vòng tự động
     may.serve_forever()

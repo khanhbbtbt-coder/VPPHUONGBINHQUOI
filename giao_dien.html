@@ -93,6 +93,44 @@ svg.ic{width:16px;height:16px;flex:none}
 .tien-ich button{background:none;border-color:transparent;color:var(--muc-chu);padding:3px 7px;min-height:26px;font-size:12.5px}
 .tien-ich button:hover{background:var(--muc-2);color:#fff;border-color:transparent}
 
+/* chuông thông báo, bản tin đầu ngày, trạng thái chuyển */
+.dau-le{position:relative}
+.dau-le .hieu{padding-right:56px}
+.chuong{position:absolute;right:12px;top:19px;width:36px;height:36px;min-height:0;padding:0;justify-content:center;border-radius:50%;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);color:#fff}
+.chuong:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35)}
+.chuong .ic{width:18px;height:18px}
+.chuong .cham{position:absolute;top:-5px;right:-6px;background:var(--son);color:#fff;font:600 11px/18px var(--f-so);min-width:19px;height:19px;border-radius:10px;padding:0 5px;text-align:center;box-shadow:0 0 0 2px var(--muc)}
+.chuong.rung .ic{animation:rung .5s ease-in-out 3;transform-origin:50% 10%}
+@keyframes rung{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}75%{transform:rotate(-16deg)}}
+.bang-moi{position:fixed;left:246px;top:12px;width:400px;max-height:min(640px,86vh);background:var(--giay);color:var(--chu);border:1px solid var(--ke-dam);border-radius:8px;box-shadow:var(--bong),0 18px 48px rgba(0,0,0,.18);z-index:20;display:flex;flex-direction:column}
+.bang-moi header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--ke)}
+.bang-moi header h2{font-size:15px;margin:0}
+.bang-moi .ds-moi{overflow:auto;flex:1}
+.bang-moi .ds-moi button{display:block;width:100%;text-align:left;white-space:normal;border:0;border-bottom:1px solid var(--ke-nhat);border-radius:0;background:none;padding:10px 16px}
+.bang-moi .ds-moi button:hover{background:var(--mat)}
+.bang-moi .ds-moi .vb{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.35}
+.bang-moi .ds-moi .nho{display:flex;gap:10px;margin-top:3px}
+.bang-moi .ds-moi .moi-cham{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--xanh);margin-right:6px;vertical-align:middle}
+.bang-moi footer{border-top:1px solid var(--ke);padding:10px 16px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.bang-moi footer label{display:flex;gap:8px;align-items:center}
+#hop-ban-tin{max-width:760px}
+.ban-tin{padding:6px 20px 18px}
+.ban-tin .dan{font-family:var(--f-vb);font-size:17px;line-height:1.45;margin:8px 0 14px}
+.so-ban-tin{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--ke);border-radius:6px;margin-bottom:14px}
+.so-ban-tin button{display:block;text-align:left;border:0;border-right:1px solid var(--ke);border-radius:0;background:none;padding:10px 12px;white-space:normal}
+.so-ban-tin button:last-child{border-right:0}
+.so-ban-tin button:hover{background:var(--mat)}
+.so-ban-tin b{display:block;font:500 24px/1.1 var(--f-so)}
+.so-ban-tin .do b{color:var(--son)}
+.so-ban-tin small{color:var(--phu);font-size:12px}
+.bang-ban-tin{max-height:44vh;overflow:auto;border:1px solid var(--ke);border-radius:6px}
+.bang-ban-tin table td{cursor:pointer}
+.bang-ban-tin tr:hover td{background:var(--mat)}
+.don-doc-dv{margin:12px 0 0;font-size:13.5px}
+.trang-chuyen{display:flex;gap:8px;align-items:flex-start;padding:8px 22px;border-bottom:1px solid var(--ke);font-size:13px;background:var(--xanh-nhat);color:var(--xanh)}
+.trang-chuyen.xong{background:var(--la-nhat);color:var(--la)}
+.trang-chuyen.loi{background:var(--son-nhat);color:var(--son)}
+
 /* vùng làm việc */
 .vung{display:flex;flex-direction:column;min-width:0;min-height:0;height:100vh}
 .bang-cn{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--kim-nhat);color:var(--kim-chu);padding:8px 20px;border-bottom:1px solid var(--kim-ke);font-size:13.5px;flex:none}
@@ -277,7 +315,8 @@ kbd{font-family:var(--f-so);font-size:12px;border:1px solid var(--ke-dam);border
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <aside class="le" aria-label="Điều hướng">
- <button class="hieu" id="ve-chu" title="Về trang chủ"><span class="dau-logo"><!--LOGO--></span><span><b>Trợ lý công văn</b><span id="ten-ho-so">UBND phường Bình Quới</span></span></button>
+ <div class="dau-le"><button class="hieu" id="ve-chu" title="Về trang chủ"><span class="dau-logo"><!--LOGO--></span><span><b>Trợ lý công văn</b><span id="ten-ho-so">UBND phường Bình Quới</span></span></button>
+  <button class="chuong" id="chuong" aria-haspopup="dialog" aria-expanded="false" title="Văn bản mới"><span class="cham" id="so-moi" hidden></span></button></div>
  <nav class="dieu-huong" aria-label="Mục chính">
   <button data-tab="chu" data-ic="nha">Trang chủ</button>
   <button data-tab="duyet" data-ic="khay">Hàng chờ<span class="dem" id="dem-cho"></span></button>
@@ -329,6 +368,8 @@ kbd{font-family:var(--f-so);font-size:12px;border:1px solid var(--ke-dam);border
   <tr><td><kbd>?</kbd></td><td>Mở bảng này</td></tr>
  </tbody></table></div></dialog>
 <dialog id="hop-mau" aria-labelledby="tieu-de-mau"><header><h2 id="tieu-de-mau">Màu giao diện</h2><button class="nhe" id="dong-mau">Đóng</button></header><div class="cac-mau" id="cac-mau" role="radiogroup" aria-labelledby="tieu-de-mau"></div></dialog>
+<div id="bang-moi" class="bang-moi" role="dialog" aria-label="Văn bản mới" hidden></div>
+<dialog id="hop-ban-tin" aria-labelledby="tieu-de-ban-tin"><header><h2 id="tieu-de-ban-tin">Bản tin đầu ngày</h2><button class="nhe" id="dong-ban-tin">Đóng</button></header><div class="ban-tin" id="ban-tin"></div></dialog>
 <div id="bao" role="status"></div>
 <script nonce="__KHOA__">
 const KHOA="__KHOA__";let S={ds:[],dv:[],nn:[]},nhom="cho",tim="",chon=null,nhap_tam={},sapXep="han",daChon=new Set(),trangHien="chu",moDonVi=false;
@@ -359,9 +400,9 @@ const vn=s=>{const i=iso(s);return i?i.split("-").reverse().join("/"):(s||"")};
 const homnay=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const ngay_con=s=>Math.round((new Date(iso(s))-new Date(homnay()))/864e5);
 const so=c=>[c.so,c.ky_hieu].filter(Boolean).join("/")||"Chưa rõ số";
-async function tai(){const r=await(await api("/api/ds")).json();S={ds:r.ds,dv:r.don_vi,ho_so:r.ho_so,cac_ho_so:r.cac_ho_so,tu_dong:r.tu_dong,nn:r.nguoi_nhan||[]};
+async function tai(){const r=await(await api("/api/ds")).json();S={ds:r.ds,dv:r.don_vi,ho_so:r.ho_so,cac_ho_so:r.cac_ho_so,tu_dong:r.tu_dong,tu_chuyen:!!r.tu_chuyen,nn:r.nguoi_nhan||[]};
  for(const id of[...daChon])if(!S.ds.some(c=>c.id===id))daChon.delete(id);
- $("#ten-ho-so").textContent=r.cac_ho_so[r.ho_so]||"";$("#keo").hidden=!r.tu_dong;$("#dong-bo").hidden=!r.tu_dong;$("#tu-dong").hidden=!r.tu_dong;ve()}
+ $("#ten-ho-so").textContent=r.cac_ho_so[r.ho_so]||"";$("#keo").hidden=!r.tu_dong;$("#dong-bo").hidden=!r.tu_dong;$("#tu-dong").hidden=!r.tu_dong;ve();veChuong();xemBanTin()}
 function tab(t){trangHien=t;for(const x of["chu","nhap","duyet","dv"])$("#"+x).hidden=x!==t;$("#ray").hidden=t!=="duyet";
  document.querySelectorAll(".dieu-huong>button").forEach(b=>b.dataset.tab===t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
  if(t==="dv")veDv();else ve()}
@@ -380,6 +421,67 @@ const moMau=()=>{veMau();$("#hop-mau").showModal()};
 $("#nut-mau").append(ic("mau"),"Màu");$("#nut-mau").onclick=moMau;$("#dong-mau").onclick=()=>$("#hop-mau").close();$("#dong-phim").onclick=()=>$("#hop-phim").close();
 const tatCongCu=bat(async()=>{if(!confirm("Tắt Trợ lý công văn?\n\nCông cụ ngừng tự lấy văn bản từ QLVB cho tới khi bạn bấm lại lối tắt trên màn hình nền. Dữ liệu được giữ nguyên."))return;await gui("/api/tat",{});matKetNoi(true)});
 $("#nut-tat").onclick=tatCongCu;
+
+/* ---- chuông: văn bản mới ---- */
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let maxCu=null;
+const daXem=()=>+LS.get("tlcv_da_xem",0);
+const vbMoi=()=>S.ds.filter(c=>c.id>daXem()&&c.trang_thai==="cho").sort((a,b)=>b.id-a.id);
+function tiengChuong(){if(LS.get("tlcv_tieng","1")!=="1")return;try{const A=new (window.AudioContext||window.webkitAudioContext)();[[880,0],[1175,.16]].forEach(([f,t])=>{const o=A.createOscillator(),g=A.createGain();o.frequency.value=f;o.type="sine";
+ g.gain.setValueAtTime(.0001,A.currentTime+t);g.gain.exponentialRampToValueAtTime(.18,A.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+t+.5);o.connect(g).connect(A.destination);o.start(A.currentTime+t);o.stop(A.currentTime+t+.55)})}catch{}}
+function veChuong(){const ln=Math.max(0,...S.ds.map(c=>c.id));if(LS.get("tlcv_da_xem",null)==null&&S.ds.length)LS.set("tlcv_da_xem",ln);
+ const n=vbMoi().length,b=$("#so-moi");b.hidden=!n;b.textContent=n>99?"99+":String(n);$("#chuong").title=n?`${n} văn bản mới chưa xem`:"Văn bản mới";
+ $("#chuong").setAttribute("aria-label",n?`${n} văn bản mới chưa xem`:"Văn bản mới");
+ if(maxCu!=null&&ln>maxCu&&S.ds.some(c=>c.id>maxCu&&c.trang_thai==="cho")){$("#chuong").classList.remove("rung");void $("#chuong").offsetWidth;$("#chuong").classList.add("rung");tiengChuong()}
+ maxCu=ln;if(!$("#bang-moi").hidden)veBangMoi()}
+function veBangMoi(){const L=vbMoi(),cu=S.ds.filter(c=>c.trang_thai==="cho"&&c.id<=daXem()).sort((a,b)=>b.id-a.id).slice(0,Math.max(0,8-L.length));
+ const dong=(c,moi)=>h("button",{onclick:()=>{dongBangMoi();diToi("cho",c.id)}},h("span",{class:"vb"},moi?h("i",{class:"moi-cham","aria-label":"Mới"}):null,c.trich_yeu||"Không đọc được trích yếu"),
+  h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null,c.dx.chu_tri?h("span",{},"Đề xuất: "+dv(c.dx.chu_tri).ngan):null));
+ const tb="Notification" in window?Notification.permission:"khong";
+ $("#bang-moi").replaceChildren(h("header",{},h("h2",{},L.length?`${L.length} văn bản mới`:"Không có văn bản mới"),h("div",{style:"display:flex;gap:4px"},
+   L.length?h("button",{class:"nhe",onclick:()=>{LS.set("tlcv_da_xem",Math.max(0,...S.ds.map(c=>c.id)));veChuong()}},"Đánh dấu đã xem"):null,h("button",{class:"nhe",onclick:dongBangMoi},"Đóng"))),
+  h("div",{class:"ds-moi"},L.map(c=>dong(c,true)),cu.length?h("p",{class:"nho",style:"margin:10px 16px 4px"},"Đã xem, còn chờ duyệt"):null,cu.map(c=>dong(c,false)),!L.length&&!cu.length?h("p",{class:"trong"},"Không có văn bản chờ duyệt."):null),
+  h("footer",{},h("label",{},h("input",{type:"checkbox",checked:tb==="granted",disabled:tb==="granted"||tb==="denied"||tb==="khong",onchange:async()=>{await Notification.requestPermission();veBangMoi()}}),
+    tb==="denied"?"Chrome đang chặn thông báo của công cụ":"Báo trên màn hình Windows khi có văn bản mới"),
+   h("label",{},h("input",{type:"checkbox",checked:LS.get("tlcv_tieng","1")==="1",onchange:e=>{LS.set("tlcv_tieng",e.target.checked?"1":"0");if(e.target.checked)tiengChuong()}}),"Có tiếng chuông"),
+   h("a",{href:"#",onclick:e=>{e.preventDefault();dongBangMoi();banTin()}},"Xem bản tin đầu ngày")))}
+function dongBangMoi(){$("#bang-moi").hidden=true;$("#chuong").setAttribute("aria-expanded","false")}
+$("#chuong").prepend(ic("chuong"));
+$("#chuong").onclick=e=>{e.stopPropagation();const p=$("#bang-moi");if(!p.hidden)return dongBangMoi();veBangMoi();p.hidden=false;$("#chuong").setAttribute("aria-expanded","true");
+ setTimeout(()=>{LS.set("tlcv_da_xem",Math.max(0,...S.ds.map(c=>c.id)));$("#so-moi").hidden=true},1500)};
+document.addEventListener("click",e=>{if(!$("#bang-moi").hidden&&!e.target.closest("#bang-moi,#chuong"))dongBangMoi()});
+
+/* ---- bản tin đầu ngày: văn bản gấp, sắp đến hạn, cần đôn đốc ---- */
+function banTin(){const n=c=>han(c)?ngay_con(han(c)):null;
+ const mo=S.ds.filter(conMo),qua=mo.filter(c=>n(c)!=null&&n(c)<0),homNay=mo.filter(c=>n(c)===0),sap=mo.filter(c=>n(c)!=null&&n(c)>=1&&n(c)<=3),khan=mo.filter(c=>c.khan&&!(n(c)!=null&&n(c)<=3));
+ const dd=S.ds.filter(loc.don_doc),d=new Date();
+ const gap_=[...qua,...homNay,...sap,...khan].sort((a,b)=>(n(a)??99)-(n(b)??99)).slice(0,15);
+ const di=(k,id)=>()=>{$("#hop-ban-tin").close();diToi(k,id)};
+ const theoDv={};dd.forEach(c=>{const m=c.qd.chu_tri;(theoDv[m]??=[0,0])[0]++;if(n(c)<0)theoDv[m][1]++});
+ const cau=[];if(qua.length)cau.push(`${qua.length} văn bản đã quá hạn`);if(homNay.length)cau.push(`${homNay.length} văn bản đến hạn hôm nay`);if(sap.length)cau.push(`${sap.length} văn bản sắp đến hạn trong 3 ngày`);if(khan.length)cau.push(`${khan.length} văn bản khẩn`);
+ $("#tieu-de-ban-tin").textContent=`Bản tin đầu ngày, ${THU[d.getDay()].toLowerCase()} ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+ $("#ban-tin").replaceChildren(...[
+  h("p",{class:"dan"},cau.length?`Hôm nay có ${cau.join(", ")} chưa chuyển cho đơn vị.`:"Không có văn bản quá hạn, đến hạn hay sắp đến hạn chưa chuyển.",` Đang chờ duyệt ${dem("cho")} văn bản`+(dem("duyet")?`, chờ chuyển trên QLVB ${dem("duyet")} văn bản.`:".")),
+  h("div",{class:"so-ban-tin"},[["qua_han",qua.length,"Quá hạn",true],["gap",homNay.length+sap.length,"Đến hạn hôm nay và 3 ngày tới",true],["gap",khan.length,"Khẩn",false],["don_doc",dd.length,"Đã chuyển, cần đôn đốc",true]].map(([k,v,t,doDo])=>
+   h("button",{class:doDo&&v?"do":"",onclick:di(k)},h("b",{},String(v)),h("small",{},t)))),
+  gap_.length?h("div",{class:"bang-ban-tin"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Hạn"),h("th",{},"Văn bản"),h("th",{},"Chủ trì"),h("th",{},"Tình trạng"))),
+   h("tbody",{},gap_.map(c=>h("tr",{onclick:di(c.trang_thai==="cho"?"gap":"duyet",c.id),title:"Mở phiếu xử lý"},h("td",{class:n(c)!=null&&n(c)<=0?"qua-han":""},han(c)?vn(han(c))+(n(c)<0?` (quá ${-n(c)} ngày)`:n(c)===0?" (hôm nay)":""):"Khẩn"),
+    h("td",{},h("span",{class:"vb",style:"font-size:14px"},c.trich_yeu)),h("td",{},(c.qd?dv(c.qd.chu_tri):dv(c.dx.chu_tri)).ngan||""),h("td",{},TT[c.trang_thai])))))):null,
+  Object.keys(theoDv).length?h("p",{class:"don-doc-dv"},h("b",{},"Cần đôn đốc: "),Object.entries(theoDv).map(([m,[t,q]])=>`${dv(m).ten} ${t} văn bản`+(q?` (${q} quá hạn)`:"")).join("; ")+"."):null,
+  h("div",{class:"hang-nut",style:"margin-top:16px"},gap_.length?h("button",{class:"chinh",onclick:di("gap")},"Mở danh sách gấp"):null,h("button",{onclick:()=>$("#hop-ban-tin").close()},"Đóng"))].filter(Boolean));
+ if(!$("#hop-ban-tin").open)$("#hop-ban-tin").showModal()}
+$("#dong-ban-tin").onclick=()=>$("#hop-ban-tin").close();
+function xemBanTin(){const d=new Date();if(d.getHours()<6||!S.ds.length||LS.get("tlcv_ban_tin","")===homnay())return;LS.set("tlcv_ban_tin",homnay());
+ banTin();thongBao("Bản tin đầu ngày",`${dem("qua_han")} văn bản quá hạn, ${dem("gap")} văn bản khẩn hoặc sắp đến hạn, ${dem("cho")} văn bản chờ duyệt.`)}
+setInterval(()=>{if(S.ds.length)xemBanTin()},60000);
+
+/* ---- chuyển trên QLVB khi duyệt ---- */
+let lanChuyen=-1;
+async function xemChuyen(){if(matKN)return;try{const k=await(await api("/api/chuyen")).json();
+ if(lanChuyen>=0&&k.lan!==lanChuyen){await tai();if(k.loai==="ok"){bao("Đã chuyển trên QLVB.");thongBao("Đã chuyển trên QLVB","Văn bản đã được chuyển cho đơn vị.")}else if(k.thong_diep)bao(k.thong_diep,9000)}
+ lanChuyen=k.lan}catch{}}
+setInterval(xemChuyen,3000);
+const baoXep=r=>{if(r&&r.xep_chuyen)bao(r.xep_chuyen>1?`Đã duyệt. Đang chuyển lần lượt ${r.xep_chuyen} văn bản trên QLVB…`:"Đã duyệt. Đang chuyển trên QLVB…",6000)};
 
 /* ---- đồng bộ QLVB, thông báo ---- */
 let lanKeo=-1,choTai=false,loaiTruoc="",K={};
@@ -472,7 +574,7 @@ function veChu(){const d=new Date(),cho=dem("cho"),g=dem("gap"),q=dem("qua_han")
   h("p",{class:"ngay"},`${THU[d.getDay()]}, ngày ${d.getDate()} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`),
   h("h1",{},tieuDe),h("p",{class:"dan"},dan),
   h("div",{class:"hang-nut"},cho?h("button",{class:"chinh",onclick:()=>diToi("cho")},ic("khay"),"Bắt đầu duyệt"):null,S.tu_dong?nutKeo(cho?"":"chinh"):h("button",{onclick:()=>tab("nhap")},ic("nhap"),"Nhập văn bản"),
-   h("button",{onclick:xuatExcel},ic("tai"),"Xuất Excel")),
+   h("button",{onclick:banTin},ic("dong_ho"),"Bản tin đầu ngày"),h("button",{onclick:xuatExcel},ic("tai"),"Xuất Excel")),
   h("div",{class:"luoi-chu"},
    h("div",{style:"display:flex;flex-direction:column;gap:20px;min-width:0"},
     h("section",{class:"the viec-gap"},h("h2",{},"Cần xử lý trước",g>gapDs.length?h("a",{href:"#",class:"nho",onclick:e=>{e.preventDefault();diToi("gap")}},`Xem cả ${g} văn bản`):null),
@@ -515,10 +617,10 @@ function veChonNhieu(){const sel=[...daChon].map(id=>S.ds.find(c=>c.id===id)).fi
  return h("div",{class:"chon-nhieu"},h("b",{},`Đã chọn ${sel.length}`),
   cho.length?h("button",{class:"chinh",onclick:bat(async()=>{const co=cho.filter(c=>c.dx.chu_tri);if(!co.length)return bao("Các văn bản đã chọn chưa có đề xuất chủ trì.");
     if(!confirm(`Duyệt ${co.length} văn bản theo đúng đề xuất?`+(co.length<cho.length?` ${cho.length-co.length} văn bản chưa có đề xuất sẽ được bỏ qua.`:"")))return;
-    await gui("/api/duyet",{ds:co.map(macDinh)});co.forEach(c=>{daChon.delete(c.id);delete nhap_tam[c.id]});bao(`Đã duyệt ${co.length} văn bản.`);await tai()})},`Duyệt theo đề xuất`):null,
+    const r=await gui("/api/duyet",{ds:co.map(macDinh)});co.forEach(c=>{daChon.delete(c.id);delete nhap_tam[c.id]});bao(`Đã duyệt ${co.length} văn bản.`);baoXep(r);await tai()})},`Duyệt theo đề xuất`):null,
   cho.length?giao:null,cho.length?h("button",{onclick:bat(async()=>{const m=giao.value;if(!m)return bao("Chọn đơn vị chủ trì trước.");
     const ds=cho.map(c=>{const x={id:c.id,chu_tri:m,phoi_hop:c.dx.phoi_hop.filter(p=>p!==m),han:iso(c.han)};x.y_kien=loiChuyen(x);return x});
-    if(!confirm(`Giao ${dv(m).ten} chủ trì ${ds.length} văn bản đã chọn?`))return;await gui("/api/duyet",{ds});ds.forEach(x=>{daChon.delete(x.id);delete nhap_tam[x.id]});bao(`Đã giao ${dv(m).ngan} chủ trì ${ds.length} văn bản.`);await tai()})},"Giao"):null,
+    if(!confirm(`Giao ${dv(m).ten} chủ trì ${ds.length} văn bản đã chọn?`))return;const r=await gui("/api/duyet",{ds});ds.forEach(x=>{daChon.delete(x.id);delete nhap_tam[x.id]});bao(`Đã giao ${dv(m).ngan} chủ trì ${ds.length} văn bản.`);baoXep(r);await tai()})},"Giao"):null,
   nhom==="xong"?h("button",{onclick:bat(async()=>{if(!confirm(`Xóa ${sel.length} văn bản đã chuyển khỏi công cụ? Tiền lệ phân công của chúng cũng mất. Văn bản trên QLVB không bị ảnh hưởng.`))return;await gui("/api/trang-thai",{ids:sel.map(c=>c.id),trang_thai:"xoa"});daChon.clear();await tai()})},"Xóa khỏi công cụ"):null,
   h("button",{class:"nhe",onclick:()=>{daChon.clear();veGiua()}},"Bỏ chọn"))}
 function loiChuyen(x){const p=x.phoi_hop.map(m=>dv(m).ten);return `Chuyển ${dv(x.chu_tri).ten} chủ trì${p.length?", phối hợp "+p.join(", "):""} tham mưu thực hiện${!x.han?".":x.han<homnay()?". Văn bản đã quá hạn ngày "+vn(x.han)+", đề nghị khẩn trương xử lý.":", hoàn thành trước ngày "+vn(x.han)+"."}`}
@@ -537,7 +639,7 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K2=$("#ct");if(!c){K2.replaceC
  const H=han(c),n=H?ngay_con(H):null;
  const top=c.dx.bang.find(b=>b.ma===c.dx.chu_tri);
  const lyDo=top?top.ly_do.map(l=>l.linh_vuc+": "+[...l.trich_yeu,...(l.tom_tat||[]),...l.noi_dung].slice(0,4).join(", ")).join("; "):"";
- const luu=dien=>bat(async()=>{if(!x.chu_tri)return bao("Chọn đơn vị chủ trì trước khi duyệt.");const L=dsHien(),i=L.findIndex(y=>y.id===c.id);await gui("/api/duyet",{ds:[x]});delete nhap_tam[c.id];
+ const luu=dien=>bat(async()=>{if(!x.chu_tri)return bao("Chọn đơn vị chủ trì trước khi duyệt.");const L=dsHien(),i=L.findIndex(y=>y.id===c.id);baoXep(await gui("/api/duyet",{ds:[x]}));delete nhap_tam[c.id];
   if(dien){await tai();chon=c.id;veGiua();veCt();await dienSan(c.id)}else{chon=L[i+1]?.id??L[i-1]?.id??null;await tai()}});
  const doiTT=t=>bat(async()=>{await gui("/api/trang-thai",{ids:[c.id],trang_thai:t});delete nhap_tam[c.id];await tai()});
  const bang=c.dx.bang.map(b=>h("li",{},h("b",{},dv(b.ma).ten),` ${b.diem} điểm`,h("ul",{},b.ly_do.map(l=>h("li",{},l.linh_vuc+": "+[l.trich_yeu.join(", "),(l.tom_tat||[]).length?"trong tóm tắt có "+l.tom_tat.join(", "):"",l.noi_dung.length?"trong nội dung có "+l.noi_dung.join(", "):""].filter(Boolean).join("; ")))),h("div",{class:"nho"},dv(b.ma).can_cu)));
@@ -554,6 +656,8 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K2=$("#ct");if(!c){K2.replaceC
    :c.nguon==="qlvb"&&!c.noi_dung&&conMo(c)?h("div",{class:"khoi"},h("p",{class:"cho-doc"},ic("dong_ho"),"Công cụ sẽ đọc nội dung văn bản này từ QLVB ở lần lấy kế tiếp.")):null,
   ...c.canh_bao.filter(t=>!t.startsWith("Chỉ có trích yếu")).map(t=>h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},t))),
   c.don_thu&&h("div",{class:"canh-bao do"},ic("chu_y"),h("span",{},"Có dấu hiệu là đơn thư của công dân. Xem bản gốc trước khi chuyển.")),
+  c.qd&&c.qd.chuyen?h("div",{class:"trang-chuyen "+(c.qd.chuyen.tt==="xong"?"xong":c.qd.chuyen.tt==="loi"?"loi":""),role:"status"},ic(c.qd.chuyen.tt==="xong"?"dung":c.qd.chuyen.tt==="loi"?"chu_y":"dong_ho"),
+   h("span",{},(c.qd.chuyen.tt==="xong"?`Đã chuyển trên QLVB lúc ${c.qd.chuyen.luc.replace("T"," ").slice(0,16)}. `:"")+c.qd.chuyen.tb)):null,
   c.trang_thai==="ngoai"&&h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},"Văn bản không còn trong danh sách chờ xử lý trên QLVB, có thể đã được xử lý trực tiếp trên QLVB. Nếu bị trả lại, công cụ tự đưa về chờ duyệt.")),
   loc.don_doc(c)&&h("div",{class:"canh-bao do"},ic("dong_ho"),h("span",{},`Đã chuyển; hạn ${vn(han(c))} `+(ngay_con(han(c))<0?`đã quá ${-ngay_con(han(c))} ngày`:ngay_con(han(c))===0?"là hôm nay":`còn ${ngay_con(han(c))} ngày`)+`. Cần đôn đốc ${dv(c.qd.chu_tri).ten}.`)),
   c.qd&&c.qd.tu_dong_xong&&h("div",{class:"canh-bao"},ic("dung"),h("span",{},"Công cụ tự đánh dấu đã chuyển lúc "+c.qd.tu_dong_xong.replace("T"," ").slice(0,16)+", vì văn bản không còn trong danh sách chờ xử lý trên QLVB.")),
@@ -573,9 +677,10 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K2=$("#ct");if(!c){K2.replaceC
   h("div",{id:"kq-dien",class:"kq-dien",hidden:true})].filter(Boolean);
  const g=K2.querySelector(".phieu-than")?.scrollTop||0;
  K2.replaceChildren(h("div",{class:"phieu-than"},than),h("div",{class:"thao-tac"},
-   cho&&h("button",{class:"chinh",id:"nut-duyet",onclick:luu(false),title:"Ctrl+Enter"},ic("dung"),"Duyệt"),
-   cho&&coDien&&h("button",{onclick:luu(true),title:"Duyệt rồi mở hộp chuyển trên QLVB, chọn sẵn người nhận. Bạn tự bấm Chuyển."},ic("dien"),"Duyệt và điền sẵn"),
-   c.trang_thai==="duyet"&&coDien&&h("button",{class:"chinh",id:"nut-dien",onclick:bat(()=>dienSan(c.id)),title:"Mở hộp chuyển trên QLVB, chọn sẵn người nhận. Bạn tự bấm Chuyển."},ic("dien"),h("span",{},"Điền sẵn trên QLVB")),
+   cho&&h("button",{class:"chinh",id:"nut-duyet",onclick:luu(false),title:S.tu_chuyen&&coDien?"Duyệt rồi tự chuyển trên QLVB cho người nhận đã gắn (Ctrl+Enter)":"Ctrl+Enter"},ic("dung"),S.tu_chuyen&&coDien?"Duyệt và chuyển":"Duyệt"),
+   cho&&coDien&&!S.tu_chuyen&&h("button",{onclick:luu(true),title:"Duyệt rồi mở hộp chuyển trên QLVB, chọn sẵn người nhận. Bạn tự bấm Chuyển."},ic("dien"),"Duyệt và điền sẵn"),
+   c.trang_thai==="duyet"&&coDien&&!(c.qd.chuyen&&["cho","dang"].includes(c.qd.chuyen.tt))&&h("button",{class:"chinh",onclick:bat(async()=>{const r=await gui("/api/chuyen",{id:c.id});if(r.xep_chuyen){baoXep(r);await tai()}}),title:"Chuyển văn bản trên QLVB theo quyết định đã duyệt"},ic("nang"),"Chuyển trên QLVB"),
+   c.trang_thai==="duyet"&&coDien&&h("button",{id:"nut-dien",onclick:bat(()=>dienSan(c.id)),title:"Mở hộp chuyển trên QLVB, chọn sẵn người nhận. Bạn tự bấm Chuyển."},ic("dien"),h("span",{},"Điền sẵn trên QLVB")),
    h("button",{onclick:bat(async()=>{await navigator.clipboard.writeText(yk.value);bao("Đã chép ý kiến.")})},ic("chep"),"Chép ý kiến"),
    c.co_tep&&h("button",{onclick:bat(async()=>{const w=window.open("","_blank");const b=await(await api("/api/tep?id="+c.id)).blob();const u=URL.createObjectURL(b);w?w.location=u:location.assign(u)})},ic("mo"),"Bản gốc"),
    c.trang_thai==="duyet"&&h("button",{class:"nhe",onclick:doiTT("xong")},"Đánh dấu đã chuyển"),
@@ -623,10 +728,14 @@ for(const s of["dragover","drop"])document.addEventListener(s,e=>e.preventDefaul
 async function veCaiDat(){const k=$("#cai-dat");if(!k)return;let t;try{t=await(await api("/api/thiet-lap")).json()}catch{return}
  const ck=h("select",{id:"chu-ky-chon",onchange:bat(async e=>{await gui("/api/thiet-lap",{chu_ky_phut:+e.target.value});bao("Đã lưu, áp dụng từ lần lấy kế tiếp.");xemKeo()})},...[5,10,15,30,60].map(n=>h("option",{value:String(n)},n+" phút")));ck.value=String(t.chu_ky_phut);
  const kd=h("input",{type:"checkbox",id:"kd",checked:t.khoi_dong_cung_may,disabled:!S.tu_dong,onchange:bat(async e=>{await gui("/api/thiet-lap",{khoi_dong_cung_may:e.target.checked});bao(e.target.checked?"Công cụ sẽ tự bật khi đăng nhập Windows.":"Đã tắt tự bật khi mở máy.")})});
+ const tc=h("input",{type:"checkbox",id:"tu-chuyen",checked:t.tu_chuyen,disabled:!S.tu_dong,onchange:bat(async e=>{const bat_=e.target.checked;
+   if(bat_&&!confirm("Bật tự chuyển trên QLVB?\n\nKhi bật, bấm Duyệt (hoặc Duyệt theo đề xuất, Giao chủ trì) là công cụ chuyển luôn văn bản trên QLVB cho người nhận đã gắn với đơn vị chủ trì và phối hợp, kèm ý kiến chuyển.\n\nTrước khi bấm Chuyển, công cụ kiểm tra người nhận và ý kiến trong hộp chuyển khớp đúng quyết định; không khớp hoặc đơn vị chưa gắn người nhận thì dừng, để hộp đã điền cho bạn xem.\n\nChuyển trên QLVB rồi thì công cụ không thu hồi được; muốn thu hồi phải làm trên QLVB.")){e.target.checked=false;return}
+   await gui("/api/thiet-lap",{tu_chuyen:bat_});S.tu_chuyen=bat_;bao(bat_?"Đã bật tự chuyển trên QLVB khi duyệt.":"Đã tắt tự chuyển trên QLVB.");veCaiDat()})});
  const kt=h("input",{type:"checkbox",id:"kt-cn",checked:t.tu_kiem_tra_cap_nhat,onchange:bat(async e=>{await gui("/api/thiet-lap",{tu_kiem_tra_cap_nhat:e.target.checked});bao("Đã lưu.")})});
  k.replaceChildren(h("h3",{},"Tự động và phiên bản"),h("div",{class:"cai-dat-o"},
   h("label",{for:"chu-ky-chon"},"Tự lấy văn bản từ QLVB"),h("div",{},ck),
   h("label",{for:"kd"},"Tự bật khi đăng nhập Windows"),h("div",{},kd),
+  h("label",{for:"tu-chuyen"},"Tự chuyển trên QLVB khi duyệt"),h("div",{},tc,h("span",{class:"nho"},t.tu_chuyen?"Đang bật: bấm Duyệt là chuyển luôn cho người nhận đã gắn với đơn vị.":"Đang tắt: duyệt xong, bạn bấm Chuyển trên QLVB hoặc Điền sẵn.")),
   h("span",{},"Phiên bản đang dùng"),h("div",{},h("b",{class:"so-lieu"},t.phien_ban),CN.luc?h("span",{class:"nho"},`Kiểm tra lúc ${CN.luc}: ${CN.thong_diep}`):null),
   h("label",{for:"kt-cn"},"Tự kiểm tra phiên bản mới"),h("div",{},kt,h("span",{class:"nho"},"6 giờ một lần, chỉ đọc tệp công khai trên GitHub")),
   h("span",{},"Cập nhật"),h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},nutCapNhat("chinh"),

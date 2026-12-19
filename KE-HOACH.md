@@ -1,6 +1,18 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.6.0
+Cập nhật: 19/12/2026, phiên bản 1.7.0
+
+## Bản 1.7.0 (19/12/2026): chuông, bản tin đầu ngày, tự chuyển trên QLVB
+
+- **Nút chuông** cạnh logo: số đỏ là số văn bản mới chưa xem; có văn bản mới thì chuông rung, kêu (tắt được) và báo trên màn hình Windows nếu bạn cho phép. Bấm chuông xem danh sách văn bản mới, bấm một văn bản là mở phiếu xử lý.
+- **Bản tin đầu ngày**: lần đầu mở công cụ mỗi ngày (từ 6 giờ sáng) tự hiện bảng: số văn bản quá hạn, đến hạn hôm nay và 3 ngày tới, khẩn, đã chuyển cần đôn đốc (theo từng đơn vị), kèm danh sách văn bản gấp xếp theo hạn. Mở lại bằng nút **Bản tin đầu ngày** ở Trang chủ hoặc trong bảng chuông.
+- **Tự chuyển trên QLVB khi duyệt** (mục Đơn vị và cài đặt, mặc định TẮT): khi bật, nút Duyệt thành **Duyệt và chuyển**; duyệt xong (kể cả Duyệt theo đề xuất, Giao chủ trì) công cụ chuyển lần lượt từng văn bản trên QLVB cho người nhận đã gắn với đơn vị chủ trì, phối hợp, kèm ý kiến chuyển.
+  - Trước khi bấm Chuyển, công cụ kiểm tra hộp chuyển: đúng một xử lý chính, đúng danh sách phối hợp, ý kiến khớp quyết định, đúng một nút Chuyển. Sai một điều là dừng, để hộp đã điền ở thẻ Điền sẵn cho bạn xem.
+  - Chỉ coi là đã chuyển khi QLVB trả lời thành công ("Thực hiện thành công!"); khi đó văn bản sang **Đã chuyển** và phiếu ghi giờ chuyển. QLVB từ chối (ví dụ văn bản KPI cần hạn xử lý) thì phiếu ghi đúng lời QLVB báo.
+  - Đơn vị chưa gắn **Người nhận trên QLVB** thì không chuyển, phiếu báo rõ đơn vị nào thiếu.
+  - Văn bản đã duyệt mà chưa chuyển có nút **Chuyển trên QLVB** để chuyển bằng một lần bấm.
+  - Chuyển rồi thì công cụ không thu hồi được; muốn thu hồi phải làm trên QLVB.
+  - Chưa thử thật bước bấm Chuyển trên QLVB: phần hàng chờ, kiểm tra và đọc kết quả đã kiểm thử với QLVB giả. Lần đầu bật, nên duyệt một văn bản và nhìn thẻ Điền sẵn để xác nhận.
 
 ## Bản 1.6.0 (19/12/2026): tự đọc nội dung văn bản
 

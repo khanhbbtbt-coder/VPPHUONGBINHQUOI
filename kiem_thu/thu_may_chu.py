@@ -8,7 +8,7 @@ TD='<tr><th>STT</th><th>Số ký hiệu</th><th>Ngày văn bản</th><th>Đơn v
 def viet_gia(hs,tong): open(t+"/gia.html","w",encoding="utf-8").write(f'<a>Văn bản đến chờ xử lý ({tong})</a><table>{TD}'+"".join(hs)+'</table>')
 viet_gia([A,B],2)
 json.dump({"ho_so":"phuong"},open(t+"/tl.json","w"))
-p=subprocess.Popen([sys.executable,g+"/may_chu.py","--khong-mo"],env={**os.environ,"TLCV_DU_LIEU":t,"TLCV_CAU_HINH":t+"/dv.json","TLCV_CONG":"8799","PYTHONUTF8":"1","TLCV_HTML_GIA":t+"/gia.html","TLCV_THIET_LAP":t+"/tl.json"},stdout=subprocess.DEVNULL)
+p=subprocess.Popen([sys.executable,g+"/may_chu.py","--khong-mo"],env={**os.environ,"TLCV_DU_LIEU":t,"TLCV_CAU_HINH":t+"/dv.json","TLCV_CONG":"8799","PYTHONUTF8":"1","TLCV_HTML_GIA":t+"/gia.html","TLCV_GIA_CHUYEN":"ok","TLCV_THIET_LAP":t+"/tl.json"},stdout=subprocess.DEVNULL)
 def goi(m,d,b=None,h={},host="127.0.0.1:8799"):
     c=http.client.HTTPConnection("127.0.0.1",8799,timeout=60); c.request(m,d,b,{"Host":host,**h}); r=c.getresponse(); return r.status,r.read()
 loi=0
@@ -89,6 +89,27 @@ try:
     dvs=json.loads(goi("GET","/api/ds",h=K)[1])["don_vi"]; dvs[0]["nhan_qlvb"]="U123"; J("/api/don-vi",{"don_vi":dvs})
     kt("gắn người nhận QLVB cho đơn vị được lưu",json.load(open(t+"/dv.json",encoding="utf-8"))["don_vi"][0].get("nhan_qlvb")=="U123")
     kt("danh sách người nhận có trong dữ liệu trả về",json.loads(goi("GET","/api/ds",h=K)[1])["nguoi_nhan"]==[])
+    viet_gia([A,B],2); keo(); x=tim("SYT-NVY")
+    r=J("/api/duyet",{"ds":[{"id":x["id"],"chu_tri":"VP","y_kien":"Thử"}]})
+    kt("chưa bật tự chuyển: duyệt chỉ lưu quyết định",r[0]==200 and "xep_chuyen" not in r[1] and tim("SYT-NVY")["trang_thai"]=="duyet")
+    J("/api/trang-thai",{"ids":[x["id"]],"trang_thai":"cho"})
+    kt("bật tự chuyển trên QLVB khi duyệt",J("/api/thiet-lap",{"tu_chuyen":True})[0]==200 and json.loads(goi("GET","/api/thiet-lap",h=K)[1])["tu_chuyen"])
+    def cho_chuyen(i):
+        for _ in range(60):
+            y=next(z for z in ds() if z["id"]==i)
+            if ((y["qd"] or {}).get("chuyen") or {}).get("tt") in ("xong","loi"): return y
+            time.sleep(.2)
+        return y
+    r=J("/api/duyet",{"ds":[{"id":x["id"],"chu_tri":"VP","y_kien":"Thử"}]}); y=cho_chuyen(x["id"])
+    kt("đã bật: duyệt xong tự chuyển trên QLVB (giả), đánh dấu đã chuyển",r[1].get("xep_chuyen")==1 and y["trang_thai"]=="xong" and y["qd"]["chuyen"]["tt"]=="xong" and bool(y["qd"].get("tu_dong_chuyen")))
+    kt("trạng thái hàng chuyển đọc được",json.loads(goi("GET","/api/chuyen",h=K)[1])["hang"]==0)
+    J("/api/trang-thai",{"ids":[x["id"]],"trang_thai":"cho"})
+    J("/api/duyet",{"ds":[{"id":x["id"],"chu_tri":"KTHTDT"}]}); y=cho_chuyen(x["id"])
+    kt("đơn vị chưa gắn người nhận QLVB: không chuyển, báo rõ",y["trang_thai"]=="duyet" and y["qd"]["chuyen"]["tt"]=="loi" and "chưa gắn người nhận" in y["qd"]["chuyen"]["tb"])
+    x2=next(z for z in ds() if z["nguon"]=="bang" and z["trang_thai"]=="cho")
+    kt("văn bản không lấy từ QLVB không được xếp chuyển",J("/api/duyet",{"ds":[{"id":x2["id"],"chu_tri":"VP"}]})[1].get("xep_chuyen")==0)
+    kt("chuyển một văn bản bằng nút riêng",J("/api/chuyen",{"id":x2["id"]})[1].get("xep_chuyen")==0)
+    J("/api/thiet-lap",{"tu_chuyen":False})
     kt("đổi hồ sơ ghi vào thiết lập",J("/api/ho-so",{"ho_so":"ban"})[0]==200 and json.load(open(t+"/tl.json"))["ho_so"]=="ban")
     kt("hồ sơ lạ bị từ chối",J("/api/ho-so",{"ho_so":"x"})[0]==400)
     kt("tắt công cụ cần khóa phiên",goi("POST","/api/tat",b"{}")[0]==403 and p.poll() is None)

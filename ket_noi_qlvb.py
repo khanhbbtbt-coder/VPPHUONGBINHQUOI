@@ -349,6 +349,26 @@ TEN_DIEN = "tlcv-dien"  # thẻ riêng để điền sẵn; lần tự lấy đ�
 HOP = "#dsChuyenTiepModal"
 NHOM_CHON = {"chu_tri": "rdo_chuyentiep", "phoi_hop": "chk_chuyentiep_ph", "xem": "chk_chuyentiep"}
 NUT_CAM = ("btnActionChuyenXuLy", "btnActionChuyenHangLoat", "btnLuuYKien")  # công cụ không bao giờ bấm các nút này
+# Từ 1.7.0, khi người dùng BẬT "Tự chuyển trên QLVB khi duyệt" và bấm Duyệt, công cụ bấm đúng một nút Chuyển trong hộp chuyển
+# (nút gọi chuyentiepClick(0)), chỉ sau khi đã kiểm tra người nhận và ý kiến khớp quyết định. Không bao giờ bấm các nút khác.
+NUT_GUI_JS = r"""(hop) => { const md = document.querySelector(hop); if (!md) return [];
+  return [...md.querySelectorAll('button, a, input[type=button]')].filter(b => (b.offsetWidth || b.offsetHeight)
+    && /^\s*chuyentiepClick\(\s*0?\s*\)\s*;?\s*$/.test(b.getAttribute('onclick') || '')).map((b, i) => i); }"""
+BAM_GUI_JS = r"""(hop) => { const md = document.querySelector(hop);
+  const b = [...md.querySelectorAll('button, a, input[type=button]')].filter(b => (b.offsetWidth || b.offsetHeight)
+    && /^\s*chuyentiepClick\(\s*0?\s*\)\s*;?\s*$/.test(b.getAttribute('onclick') || ''));
+  if (b.length !== 1) return false; b[0].click(); return true; }"""
+NGHE_KQ_JS = r"""() => { window.__tlcv_kq = null; window.__tlcv_toast = [];
+  if (window.cb_chuyentiepVanBan && !window.cb_chuyentiepVanBan.__tlcv) { const g = window.cb_chuyentiepVanBan;
+    window.cb_chuyentiepVanBan = function (d, ...a) { window.__tlcv_kq = String(d); return g.apply(this, [d, ...a]); }; window.cb_chuyentiepVanBan.__tlcv = 1; }
+  if (window.toastr && !window.toastr.__tlcv) { for (const k of ['success', 'error', 'warning', 'info']) { const g = window.toastr[k];
+    if (g) window.toastr[k] = function (m, ...a) { window.__tlcv_toast.push(k + ': ' + m); return g.apply(this, [m, ...a]); }; } window.toastr.__tlcv = 1; }
+  return true; }"""
+CHAN_MANG_JS = r"""() => { const dem = () => { window.__tlcv_bi_chan = (window.__tlcv_bi_chan || 0) + 1; };
+  XMLHttpRequest.prototype.send = function () { dem(); }; window.fetch = function () { dem(); return new Promise(() => {}); };
+  if (window.DataRemoting) window.DataRemoting.getValue = function () { dem(); };
+  if (window.jQuery) { jQuery.ajax = function () { dem(); return {done(){return this}, fail(){return this}, always(){return this}}; }; jQuery.post = jQuery.get = jQuery.ajax; }
+  return true; }"""
 CHAN_JS = r"""() => { const chan = n => { window[n] = function () { window.__tlcv_bi_chan = (window.__tlcv_bi_chan || 0) + 1; }; };
   ["chuyentiepClick", "chuyenLanhDaoAction", "saveDonViByGroupChuyenTiep", "saveCaNhanByGroupChuyenTiep", "chuyenVBBCSClick", "addHoSo", "addHoSoDLOption", "duyetGiaHan",
    "onChoiceUserUnit", "vbden_editBanHanh", "addThem", "addHoSoLsn", "addHoSoDLLsn", "ganHoSo", "ganHoSoDl", "vbden_traLaiVanBan", "ketthucVanBan_dsvb", "createCongViec",
@@ -397,7 +417,7 @@ def _dong_cua_bam(pg, bam, bam_ham):
     return i
 
 
-def dien_san(bam, bam_ham, chu_tri="", phoi_hop=(), xem=(), y_kien="", chan=False):
+def dien_san(bam, bam_ham, chu_tri="", phoi_hop=(), xem=(), y_kien="", chan=False, gui=False):
     """Mở hộp chuyển xử lý của văn bản trên thẻ điền sẵn, chọn người nhận, ghi ý kiến, rồi DỪNG.
     Người dùng tự xem lại và tự bấm Chuyển. chan=True: vô hiệu hóa hàm gửi (chỉ để kiểm thử)."""
     try:
@@ -468,11 +488,58 @@ def dien_san(bam, bam_ham, chu_tri="", phoi_hop=(), xem=(), y_kien="", chan=Fals
         if y_kien:
             pg.fill(f"{HOP} #txtCommentChuyenTiep", y_kien)
         da_chon = pg.evaluate(DA_CHON_JS, HOP)
+        gui_kq = None
+        if gui:
+            gui_kq = _bam_chuyen(pg, chan, chu_tri, phoi_hop, xem, y_kien, da_chon, khong_thay)
         bi_chan = pg.evaluate("window.__tlcv_bi_chan || 0") if chan else 0
-        if not chan:
+        if not chan and not (gui_kq and gui_kq["ok"]):
             pg.bring_to_front()
-        # Không gọi tr.close(): để nguyên hộp cho người dùng xem và tự bấm Chuyển.
-    return dict(nguoi_nhan=nguoi_nhan, da_chon=da_chon, khong_thay=khong_thay, bi_chan=bi_chan)
+        # Không gọi tr.close(): chưa chuyển được thì để nguyên hộp cho người dùng xem và tự bấm Chuyển.
+    return dict(nguoi_nhan=nguoi_nhan, da_chon=da_chon, khong_thay=khong_thay, bi_chan=bi_chan, gui=gui_kq)
+
+
+def _bam_chuyen(pg, chan, chu_tri, phoi_hop, xem, y_kien, da_chon, khong_thay):
+    """Kiểm tra hộp chuyển khớp đúng quyết định rồi mới bấm nút Chuyển; đọc kết quả QLVB trả về.
+    chan=True (kiểm thử): chặn mọi yêu cầu mạng ngay trước khi bấm, nên không có gì được gửi đi."""
+    def dung(ly_do):
+        return dict(ok=False, ly_do=ly_do)
+    if not chu_tri:
+        return dung("Chưa gắn người nhận QLVB cho đơn vị chủ trì.")
+    if khong_thay:
+        return dung("Có người nhận đã gắn nhưng không còn trong hộp chuyển của tài khoản này.")
+    if da_chon["chu_tri"] != [chu_tri]:
+        return dung("Ô xử lý chính trong hộp chuyển không khớp quyết định.")
+    if sorted(da_chon["phoi_hop"]) != sorted(set(v for v in phoi_hop if v != chu_tri)) or sorted(da_chon["xem"]) != sorted(set(xem)):
+        return dung("Danh sách phối hợp hoặc xem để biết trong hộp chuyển không khớp quyết định.")
+    if " ".join((y_kien or "").split()) != " ".join((da_chon["y_kien"] or "").split()):
+        return dung("Ý kiến chuyển trong hộp không khớp.")
+    try:
+        if pg.evaluate("String(window.state_xulychinh) === '1' || String(window.is_multi_xlc) === 'true'"):
+            return dung("Tài khoản này dùng chế độ nhiều người xử lý chính; công cụ chưa hỗ trợ, cần chuyển tay.")
+    except Exception:
+        pass
+    if len(pg.evaluate(NUT_GUI_JS, HOP)) != 1:
+        return dung("Không xác định chắc nút Chuyển trong hộp; công cụ dừng để an toàn.")
+    pg.evaluate(NGHE_KQ_JS)
+    if chan:
+        pg.evaluate(CHAN_MANG_JS)
+        truoc = pg.evaluate("window.__tlcv_bi_chan || 0")
+    if not pg.evaluate(BAM_GUI_JS, HOP):
+        return dung("Không bấm được nút Chuyển.")
+    if chan:
+        pg.wait_for_timeout(1500)
+        return dict(ok=False, thu=True, ly_do="Chế độ kiểm thử: đã bấm đúng nút Chuyển, yêu cầu gửi bị chặn, không có gì được chuyển.",
+                    bi_chan=pg.evaluate("window.__tlcv_bi_chan || 0") - truoc)
+    for _ in range(120):  # chờ QLVB trả lời, tối đa 30 giây
+        kq = pg.evaluate("window.__tlcv_kq")
+        if kq is not None:
+            toast = pg.evaluate("window.__tlcv_toast || []")
+            if kq == "TRUE":
+                return dict(ok=True, ly_do="QLVB báo: Thực hiện thành công.")
+            return dung("QLVB không nhận: " + ("; ".join(t.split(": ", 1)[-1] for t in toast) or kq[:200]))
+        pg.wait_for_timeout(250)
+    toast = pg.evaluate("window.__tlcv_toast || []")
+    return dung("Chưa nhận được trả lời của QLVB sau 30 giây" + (": " + "; ".join(toast) if toast else "") + ". Kiểm tra lại trên QLVB.")
 
 
 O_CHI_TIET_JS = """(i) => { const b = document.querySelector('table#dt_basic'); const h = b.tHead.rows[b.tHead.rows.length-1];
