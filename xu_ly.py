@@ -10,7 +10,9 @@ from datetime import date
 
 import pymupdf
 
-TRANG_OCR_TOI_DA = 6
+TRANG_OCR_TOI_DA = int(os.environ.get("TLCV_TRANG_OCR", "30"))  # bản scan: nhận chữ tối đa 30 trang (trước 1.8.0 là 6)
+GOC_XL = os.path.dirname(os.path.abspath(__file__))
+TESS_KEM = os.path.join(GOC_XL, "tesseract", "tesseract.exe")  # Tesseract đi kèm bộ cài từ 1.8.0
 _khoa_ocr = threading.BoundedSemaphore(2)  # tối đa 2 trang OCR cùng lúc để máy không bị treo
 
 
@@ -26,20 +28,29 @@ def gon(s):
 
 # ---------- Đọc tệp ----------
 def _tesseract():
+    """Ưu tiên bản đi kèm công cụ; không có thì dùng bản đã cài trên máy."""
+    if os.path.exists(TESS_KEM) and not os.environ.get("TLCV_BO_TESS_KEM"):
+        return TESS_KEM
     for p in (shutil.which("tesseract"), r"C:\Program Files\Tesseract-OCR\tesseract.exe"):
         if p and os.path.exists(p):
             return p
     return None
 
 
+def co_ocr():
+    return _tesseract() is not None
+
+
 def _ocr(anh):
     exe = _tesseract()
     if not exe:
-        raise ValueError("Tệp là bản scan nhưng máy chưa cài Tesseract để nhận dạng chữ.")
+        raise ValueError("Tệp là bản scan nhưng máy chưa có bộ nhận dạng chữ Tesseract. Cài lại bằng bộ cài từ bản 1.8.0 (có kèm Tesseract).")
+    env = {**os.environ, "OMP_THREAD_LIMIT": "2"}
+    if exe == TESS_KEM:
+        env["TESSDATA_PREFIX"] = os.path.join(GOC_XL, "tesseract", "tessdata")
     with _khoa_ocr:
         r = subprocess.run([exe, anh, "-", "-l", "vie", "--psm", "4"], capture_output=True, timeout=120,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                           env={**os.environ, "OMP_THREAD_LIMIT": "2"})
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=env)
     if r.returncode:
         raise ValueError("Không nhận dạng được chữ trong bản scan.")
     return r.stdout.decode("utf-8", "ignore")
@@ -57,28 +68,38 @@ def doc_tep(duong_dan):
         return dict(chu=_ocr(duong_dan), so_trang=1, da_doc=1, scan=True)
     if duoi != ".pdf":
         raise ValueError("Chỉ đọc được PDF, DOCX và ảnh. Tệp .doc cần lưu lại thành .docx.")
-    chu, scan, da_ocr, da_doc = [], False, 0, 0
+    chu, anh, da_doc = [], {}, 0
     with open(duong_dan, "rb") as f:
         du_lieu = f.read()  # mở từ bộ nhớ: tệp hỏng không bị giữ khóa trên Windows
-    with pymupdf.open(stream=du_lieu, filetype="pdf") as d:
-        if d.needs_pass:
-            raise ValueError("Tệp PDF đặt mật khẩu, không đọc được.")
-        for trang in d:
-            t = trang.get_text()
-            if len(t.strip()) < 150 and trang.get_images():  # chỉ có dòng chữ ký số "SAO Y..."
-                if da_ocr >= TRANG_OCR_TOI_DA:
-                    continue
-                fd, tam = tempfile.mkstemp(suffix=".png")
-                os.close(fd)
-                try:
-                    trang.get_pixmap(dpi=200).save(tam)
-                    t = _ocr(tam)
-                finally:
-                    os.unlink(tam)
-                scan, da_ocr = True, da_ocr + 1
-            da_doc += 1
-            chu.append(t)
-        return dict(chu="\n".join(chu), so_trang=len(d), da_doc=da_doc, scan=scan)
+    try:
+        with pymupdf.open(stream=du_lieu, filetype="pdf") as d:
+            if d.needs_pass:
+                raise ValueError("Tệp PDF đặt mật khẩu, không đọc được.")
+            so_trang = len(d)
+            for trang in d:
+                t = trang.get_text()
+                if len(t.strip()) < 150 and trang.get_images():  # bản scan: chỉ có dòng chữ ký số "SAO Y..."
+                    if len(anh) >= TRANG_OCR_TOI_DA:
+                        break  # các trang sau không tính là đã đọc
+                    fd, tam = tempfile.mkstemp(suffix=".png")
+                    os.close(fd)
+                    trang.get_pixmap(dpi=200).save(tam)  # pymupdf không an toàn đa luồng: dựng ảnh lần lượt
+                    anh[len(chu)] = tam
+                    t = ""
+                da_doc += 1
+                chu.append(t)
+        if anh:  # nhận chữ 2 trang cùng lúc, giữ đúng thứ tự trang
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(2) as ex:
+                for i, t in zip(anh, ex.map(_ocr, anh.values())):
+                    chu[i] = t
+        return dict(chu="\n".join(chu), so_trang=so_trang, da_doc=da_doc, scan=bool(anh))
+    finally:
+        for tam in anh.values():
+            try:
+                os.unlink(tam)
+            except OSError:
+                pass
 
 
 # ---------- Trích thông tin ----------

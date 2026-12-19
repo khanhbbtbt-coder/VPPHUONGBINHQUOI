@@ -8,9 +8,17 @@ TD='<tr><th>STT</th><th>Số ký hiệu</th><th>Ngày văn bản</th><th>Đơn v
 def viet_gia(hs,tong): open(t+"/gia.html","w",encoding="utf-8").write(f'<a>Văn bản đến chờ xử lý ({tong})</a><table>{TD}'+"".join(hs)+'</table>')
 viet_gia([A,B],2)
 json.dump({"ho_so":"phuong"},open(t+"/tl.json","w"))
-p=subprocess.Popen([sys.executable,g+"/may_chu.py","--khong-mo"],env={**os.environ,"TLCV_DU_LIEU":t,"TLCV_CAU_HINH":t+"/dv.json","TLCV_CONG":"8799","PYTHONUTF8":"1","TLCV_HTML_GIA":t+"/gia.html","TLCV_GIA_CHUYEN":"ok","TLCV_THIET_LAP":t+"/tl.json"},stdout=subprocess.DEVNULL)
+sys.path.insert(0,g); import dang_nhap
+MK="Thu-kiem-9x7q"  # mật khẩu thử, chỉ dùng trong thư mục tạm của kiểm thử
+dang_nhap.TaiKhoan(t+"/tk.json",t+"/phien_thu.json").ghi("admin",MK)
+TDL='<tr><th>STT</th><th>Số ký hiệu</th><th>Trích yếu</th><th>Lý do</th></tr>'
+def viet_muc(ten,hs): open(t+f"/{ten}.html","w",encoding="utf-8").write(f'<table>{TDL}'+"".join(hs)+'</table>')
+viet_muc("tra_lai",[]); viet_muc("da_xu_ly",[])
+p=subprocess.Popen([sys.executable,g+"/may_chu.py","--khong-mo"],env={**os.environ,"TLCV_DU_LIEU":t,"TLCV_CAU_HINH":t+"/dv.json","TLCV_CONG":"8799","PYTHONUTF8":"1","TLCV_HTML_GIA":t+"/gia.html","TLCV_GIA_CHUYEN":"ok","TLCV_THIET_LAP":t+"/tl.json",
+  "TLCV_TAI_KHOAN":t+"/tk.json","TLCV_HTML_GIA_TRA_LAI":t+"/tra_lai.html","TLCV_HTML_GIA_DA_XU_LY":t+"/da_xu_ly.html"},stdout=subprocess.DEVNULL)
+TIEU={}
 def goi(m,d,b=None,h={},host="127.0.0.1:8799"):
-    c=http.client.HTTPConnection("127.0.0.1",8799,timeout=60); c.request(m,d,b,{"Host":host,**h}); r=c.getresponse(); return r.status,r.read()
+    c=http.client.HTTPConnection("127.0.0.1",8799,timeout=60); c.request(m,d,b,{"Host":host,**h}); r=c.getresponse(); TIEU.clear(); TIEU.update(r.getheaders()); return r.status,r.read()
 loi=0
 def kt(ten,dk):
     global loi; loi+=not dk; print("ĐẠT " if dk else "HỎNG",ten)
@@ -21,9 +29,18 @@ try:
         try: s,b=goi("GET","/"); break
         except OSError: time.sleep(.1)
     K={"X-Khoa":re.search(r'KHOA="([^"]+)"',b.decode()).group(1)}
+    kt("chưa đăng nhập: trang đầu là màn đăng nhập có ảnh nền và tác giả",'id="form"' in b.decode() and "__NEN__" not in b.decode() and "data:image/jpeg;base64," in b.decode() and "Lê Duy Khánh" in b.decode() and 'id="chuong"' not in b.decode())
+    kt("chưa đăng nhập: API bị chặn (401)",goi("GET","/api/ds",h=K)[0]==401 and goi("POST","/api/duyet",b"{}",K)[0]==401)
+    s_,b_=goi("POST","/api/dang-nhap",json.dumps({"ten":"admin","mat_khau":"sai"}).encode(),K); kt("sai mật khẩu bị từ chối, không cấp phiên",s_==400 and "Set-Cookie" not in TIEU)
+    kt("đăng nhập cần khóa phiên của trang",goi("POST","/api/dang-nhap",json.dumps({"ten":"admin","mat_khau":MK}).encode())[0]==403)
+    s_,b_=goi("POST","/api/dang-nhap",json.dumps({"ten":"Admin ","mat_khau":MK}).encode(),K); ck=TIEU.get("Set-Cookie","")
+    kt("đăng nhập đúng: cấp phiên HttpOnly, SameSite=Strict",s_==200 and ck.startswith("tlcv_phien=") and "HttpOnly" in ck and "SameSite=Strict" in ck)
+    K["Cookie"]=ck.split(";")[0]
+    kt("đã đăng nhập: vào giao diện chính, có tác giả ở chân trang",'id="chuong"' in goi("GET","/",h=K)[1].decode() and "Phát triển bởi Lê Duy Khánh" in goi("GET","/",h=K)[1].decode())
+    kt("phiên lưu dạng băm, không lưu mã phiên",os.path.exists(t+"/phien.json") and K["Cookie"].split("=",1)[1] not in open(t+"/phien.json").read())
     J=lambda d,x:(lambda r:(r[0],json.loads(r[1])))(goi("POST",d,json.dumps(x).encode(),K))
     ds=lambda:json.loads(goi("GET","/api/ds",h=K)[1])["ds"]
-    kt("thiếu khóa thì từ chối",goi("GET","/api/ds")[0]==403)
+    kt("thiếu khóa thì từ chối",goi("GET","/api/ds",h={"Cookie":K["Cookie"]})[0]==403)
     kt("sai Host thì từ chối",goi("GET","/",host="evil.example")[0]==403)
     cv=tep("ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH","SỞ NỘI VỤ","Số: 1234/SNV-TĐKT","V/v xét khen thưởng năm 2026","Thành phố Hồ Chí Minh, ngày 10 tháng 12 năm 2026","Kính gửi: Ủy ban nhân dân các phường, xã, đặc khu.","Căn cứ Luật Thi đua, khen thưởng ngày 15 tháng 6 năm 2022;","Sở Nội vụ đề nghị Ủy ban nhân dân các phường báo cáo kết quả về Sở trước ngày 25 tháng 12 năm 2026.")
     U=lambda ten,b:(lambda r:(r[0],json.loads(r[1])))(goi("POST","/api/tep",b,{**K,"X-Ten-Tep":quote(ten)}))
@@ -67,9 +84,9 @@ try:
     a_=tim("STP-HCTP"); J("/api/duyet",{"ds":[{"id":a_["id"],"chu_tri":"VP"}]})
     viet_gia([B],1); k=keo()
     kt("đã duyệt mà biến khỏi danh sách chờ: tự đánh dấu đã chuyển",tim("STP-HCTP")["trang_thai"]=="xong" and tim("STP-HCTP")["qd"].get("tu_dong_xong") and "đã được chuyển" in k["thong_diep"])
-    viet_gia([A],1); keo()
+    viet_gia([A],1); k_ve=keo()
     kt("chưa duyệt mà biến khỏi danh sách: xếp vào xử lý ngoài công cụ",tim("SYT-NVY")["trang_thai"]=="ngoai")
-    kt("văn bản đã chuyển không bị kéo ngược về",tim("STP-HCTP")["trang_thai"]=="xong")
+    kt("đã chuyển rồi quay lại danh sách chờ: bị trả về, chờ duyệt lại, giữ quyết định cũ",tim("STP-HCTP")["trang_thai"]=="cho" and tim("STP-HCTP")["bi_tra_ve"] and tim("STP-HCTP")["qd_truoc"]["chu_tri"]=="VP" and "bị trả về" in k_ve["thong_diep"])
     viet_gia([A,B],2); keo()
     kt("bị trả lại, quay về danh sách: chờ duyệt lại",tim("SYT-NVY")["trang_thai"]=="cho")
     viet_gia([A],5); k=keo()
@@ -112,6 +129,55 @@ try:
     J("/api/thiet-lap",{"tu_chuyen":False})
     kt("đổi hồ sơ ghi vào thiết lập",J("/api/ho-so",{"ho_so":"ban"})[0]==200 and json.load(open(t+"/tl.json"))["ho_so"]=="ban")
     kt("hồ sơ lạ bị từ chối",J("/api/ho-so",{"ho_so":"x"})[0]==400)
+    # ---- số ký hiệu: cột Số đến đứng trước không còn bị lấy nhầm ----
+    open(t+"/gia.html","w",encoding="utf-8").write('<a>Văn bản đến chờ xử lý (1)</a><table><tr><th>STT</th><th>Số đến</th><th>Số ký hiệu</th><th>Ngày văn bản</th><th>Đơn vị ban hành</th><th>Trích yếu</th></tr>'
+      '<tr><td>1</td><td>4321</td><td>61/SNV-TĐKT</td><td>17/12/2026</td><td>Sở Nội vụ</td><td>Về việc hướng dẫn quy trình xét tặng danh hiệu thi đua năm 2026</td></tr></table>')
+    keo(); f=next(x for x in ds() if x.get("so_den")=="4321")
+    kt("bảng có cột Số đến trước Số ký hiệu: lấy đúng số ký hiệu",(f["so"],f["ky_hieu"],f["so_ky_hieu"])==("61","SNV-TĐKT","61/SNV-TĐKT"))
+    n0=len(ds()); keo(); kt("lấy lại bảng đó không sinh văn bản trùng",len(ds())==n0)
+    # ---- đối chiếu: văn bản rời danh sách chờ đi đâu ----
+    def hang(i,so_,ty): return f'<tr><td>{i}</td><td>{so_}</td><td>17/12/2026</td><td>Sở Giáo dục</td><td>{ty}</td><td></td><td>Thường</td></tr>'
+    TY={"C":"Về việc tổ chức hội thi giáo viên dạy giỏi cấp thành phố năm học 2026 - 2027","D":"Về việc đề nghị cung cấp số liệu cơ sở vật chất trường học trên địa bàn phường","E":"Về việc mời dự hội nghị tổng kết công tác giáo dục năm 2026 tại Hội trường Sở"}
+    HC={k:hang(i+3,f"{60+i}/SGD-VP",v) for i,(k,v) in enumerate(TY.items())}
+    viet_gia([A,B]+list(HC.values()),5); keo()
+    for k_,ct in (("C","VHXH"),("D","VHXH"),("E","VP")):
+        J("/api/duyet",{"ds":[{"id":next(x for x in ds() if x["trich_yeu"]==TY[k_])["id"],"chu_tri":ct}]})
+    viet_muc("tra_lai",[f'<tr><td>1</td><td>61/SGD-VP</td><td>{TY["D"]}</td><td>Sai đơn vị nhận</td></tr>'])
+    viet_muc("da_xu_ly",[f'<tr><td>1</td><td>60/SGD-VP</td><td>{TY["C"]}</td><td></td></tr>'])
+    viet_gia([A,B],2); k=keo(); vb=lambda k_:next(x for x in ds() if x["trich_yeu"]==TY[k_])
+    kt("có trong mục Đã xử lý: xác nhận đã chuyển",vb("C")["trang_thai"]=="xong" and vb("C")["doi_chieu"]["kq"]=="da_xu_ly")
+    kt("có trong mục Trả lại: chuyển sang Bị trả lại, thu hồi, có báo",vb("D")["trang_thai"]=="tra_lai" and vb("D")["doi_chieu"]["kq"]=="tra_lai" and "trả lại hoặc thu hồi" in k["thong_diep"])
+    kt("không thấy ở đâu: đang tìm, chưa kết luận",vb("E")["trang_thai"]=="xong" and vb("E")["doi_chieu"]["kq"]=="dang_tim")
+    keo(); k=keo()
+    kt("sau 3 lần không thấy: chưa xác định, có báo có thể bị thu hồi",vb("E")["doi_chieu"]["kq"]=="khong_thay" and "có thể bị thu hồi" in k["thong_diep"])
+    n_dc=vb("C")["doi_chieu"]["luc"]; keo(); kt("đã xác nhận thì không đối chiếu lại",vb("C")["doi_chieu"]["luc"]==n_dc)
+    wb=openpyxl.load_workbook(io.BytesIO(goi("GET","/api/xuat",h=K)[1])); col=[c_.value for c_ in wb.active["J"]]
+    kt("Excel ghi rõ đã xử lý, bị trả lại, chưa xác định",any("Đã xử lý" in str(v) for v in col) and any("trả lại" in str(v) for v in col) and any("Chưa xác định" in str(v) for v in col))
+    # ---- độ chính xác đề xuất ----
+    T=json.loads(goi("GET","/api/thong-ke",h=K)[1]); L=ds(); q=[x for x in L if x["qd"]]
+    dung_=sum(1 for x in q if x["dx"]["chu_tri"] and x["dx"]["chu_tri"]==x["qd"]["chu_tri"])
+    kt("thống kê: đếm đúng số văn bản đã duyệt và số đề xuất đúng",T["tong"]["n"]==len(q) and T["tong"]["dung"]==dung_ and T["tong"]["khong_dx"]==sum(1 for x in q if not x["dx"]["chu_tri"]))
+    kt("thống kê: lần phải đổi đơn vị có đề xuất khác đã giao",all(x["de_xuat"]!=x["da_giao"] for x in T["sua"]) and len(T["sua"])==min(20,len(q)-dung_-T["tong"]["khong_dx"]))
+    kt("thống kê: 8 tuần, tuần này có văn bản",len(T["tuan"])==8 and T["tuan"][-1]["n"]==len(q))
+    kt("thống kê theo đơn vị cộng đủ",sum(d_["n"] for d_ in T["theo_dv"])==len(q)-T["tong"]["khong_dx"])
+    # ---- logo riêng ----
+    from PIL import Image
+    b_=io.BytesIO(); Image.new("RGB",(300,200),"red").save(b_,"PNG"); import base64
+    kt("đổi logo: nhận ảnh, chuẩn hóa thành PNG vuông",J("/api/logo",{"anh":"data:image/png;base64,"+base64.b64encode(b_.getvalue()).decode()})[0]==200)
+    kt("đổi logo: ảnh lạ bị từ chối",J("/api/logo",{"anh":"data:text/html;base64,PGI+"})[0]==400 and J("/api/logo",{"anh":"data:image/png;base64,AAAA"})[0]==400)
+    J("/api/logo",{"anh":""})
+    # ---- tài khoản ----
+    kt("thông tin tài khoản: không lộ mã băm",set(json.loads(goi("GET","/api/tai-khoan",h=K)[1]))=={"ten","mac_dinh","doi_luc"})
+    kt("đổi mật khẩu: sai mật khẩu cũ bị từ chối",J("/api/doi-mat-khau",{"cu":"sai","moi":"Moi12345"})[0]==400)
+    kt("đổi mật khẩu: mật khẩu yếu bị từ chối",J("/api/doi-mat-khau",{"cu":MK,"moi":"abc"})[0]==400 and J("/api/doi-mat-khau",{"cu":MK,"moi":"chiCoChuThoi"})[0]==400)
+    kt("đổi mật khẩu: đúng thì lưu băm mới, phiên hiện tại giữ nguyên",J("/api/doi-mat-khau",{"cu":MK,"moi":"Moi-12345"})[0]==200 and "Moi-12345" not in open(t+"/tk.json",encoding="utf-8").read() and goi("GET","/api/ds",h=K)[0]==200)
+    kt("đổi mật khẩu: mật khẩu cũ hết hiệu lực",goi("POST","/api/dang-nhap",json.dumps({"ten":"admin","mat_khau":MK}).encode(),{"X-Khoa":K["X-Khoa"]})[0]==400)
+    goi("POST","/api/dang-nhap",json.dumps({"ten":"admin","mat_khau":"Moi-12345"}).encode(),{"X-Khoa":K["X-Khoa"]}); K2={"X-Khoa":K["X-Khoa"],"Cookie":TIEU.get("Set-Cookie","").split(";")[0]}
+    kt("đăng xuất: phiên hết hiệu lực",J("/api/dang-xuat",{})[0]==200 and goi("GET","/api/ds",h=K)[0]==401)
+    for _ in range(5): goi("POST","/api/dang-nhap",json.dumps({"ten":"admin","mat_khau":"sai"}).encode(),{"X-Khoa":K["X-Khoa"]})
+    s_,b_=goi("POST","/api/dang-nhap",json.dumps({"ten":"admin","mat_khau":"Moi-12345"}).encode(),{"X-Khoa":K["X-Khoa"]})
+    kt("sai 5 lần liền: tạm khóa, kể cả nhập đúng",s_==400 and "Thử lại sau" in json.loads(b_)["loi"])
+    kt("phiên khác vẫn dùng được khi một phiên đăng xuất",goi("GET","/api/ds",h=K2)[0]==200); K.update(K2)
     kt("tắt công cụ cần khóa phiên",goi("POST","/api/tat",b"{}")[0]==403 and p.poll() is None)
     kt("nút Tắt công cụ: trả lời rồi thoát hẳn",J("/api/tat",{})[0]==200 and p.wait(timeout=10)==0)
 finally:

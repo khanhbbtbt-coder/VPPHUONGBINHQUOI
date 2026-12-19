@@ -7,7 +7,7 @@ t = tempfile.mkdtemp(prefix="tlcv_nd_")
 shutil.copy(os.path.join(g, "cau_hinh", "don_vi_phuong.json"), os.path.join(t, "dv.json"))
 os.environ.update(TLCV_DU_LIEU=t, TLCV_CAU_HINH=os.path.join(t, "dv.json"), TLCV_THIET_LAP=os.path.join(t, "tl.json"))
 sys.path.insert(0, g)
-import fitz  # pymupdf
+import pymupdf as fitz
 import may_chu as m
 import xu_ly
 
@@ -82,6 +82,27 @@ try:
     c = m.csdl(); r = c.execute("SELECT than, tep FROM cv WHERE id=?", (theo["903"],)).fetchone(); c.close()
     kt("văn bản có dấu mật: không giữ nội dung, không giữ tệp", x["noi_dung"] == "mat" and r["than"] == "" and not r["tep"] and not x.get("tom_tat"))
     kt("thư mục tệp không còn bản sao văn bản mật", len(os.listdir(m.thu_muc_tep())) == 1)
+
+    # bản scan dài: nhận chữ quá 6 trang (trước 1.8.0 dừng ở trang 6), giữ đúng thứ tự trang
+    if xu_ly.co_ocr():
+        import time
+        from PIL import Image, ImageDraw, ImageFont
+        ft = ImageFont.truetype(r"C:\Windows\Fonts\times.ttf", 40)
+        scan = fitz.open()
+        TU = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india"]
+        for i in range(1, 10):
+            im = Image.new("L", (1240, 600), 255)
+            ImageDraw.Draw(im).text((80, 120), f"Trang {TU[i - 1]}: noi dung kiem tra nhan dang chu", font=ft, fill=0)
+            pth = os.path.join(t, f"s{i}.png"); im.save(pth)
+            pg = scan.new_page(width=595, height=288); pg.insert_image(pg.rect, filename=pth)
+        scan.save(os.path.join(t, "scan9.pdf"))
+        t0 = time.time(); d = xu_ly.doc_tep(os.path.join(t, "scan9.pdf")); giay = time.time() - t0
+        vi_tri = [d["chu"].lower().find(w) for w in TU]
+        kt(f"bản scan 9 trang: đọc đủ 9 trang, đúng thứ tự ({giay:.0f} giây)", d["scan"] and d["da_doc"] == 9 and all(v >= 0 for v in vi_tri) and vi_tri == sorted(vi_tri))
+        kt("bản scan: không để lại ảnh tạm", not [f for f in os.listdir(t) if f.startswith("tmp")])
+        kt("dùng Tesseract đi kèm khi có", xu_ly._tesseract() == (xu_ly.TESS_KEM if os.path.exists(xu_ly.TESS_KEM) else xu_ly._tesseract()))
+    else:
+        kt("máy kiểm thử có Tesseract để thử bản scan dài", False)
 
     kt("tóm tắt rỗng khi chỉ có câu căn cứ", xu_ly.tom_tat(["Căn cứ Luật Tổ chức chính quyền địa phương năm 2025 và các văn bản hướng dẫn."]) == "")
 finally:

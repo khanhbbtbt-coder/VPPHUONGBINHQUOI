@@ -126,7 +126,7 @@ try:
     shutil.copy2(os.path.join(G, "cau_hinh", "don_vi_phuong.json"), os.path.join(T, "dv.json"))
     json.dump({"ho_so": "phuong"}, open(os.path.join(T, "tl.json"), "w"))
     env = {**os.environ, "TLCV_DU_LIEU": os.path.join(T, "dl"), "TLCV_CAU_HINH": os.path.join(T, "dv.json"), "TLCV_THIET_LAP": os.path.join(T, "tl.json"),
-           "TLCV_CONG": str(CONG), "PYTHONUTF8": "1"}
+           "TLCV_CONG": str(CONG), "PYTHONUTF8": "1", "TLCV_TAI_KHOAN": os.path.join(T, "tk_thu.json")}
     srv = subprocess.Popen([sys.executable, os.path.join(P, "may_chu.py"), "--khong-mo"], cwd=P, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def goi(m, d, b=None, h=None):
@@ -134,6 +134,36 @@ try:
         c.request(m, d, b, {"Host": f"127.0.0.1:{CONG}", **(h or {})})
         r = c.getresponse()
         return r.status, r.read()
+
+    # ---- đăng nhập phần mềm (từ 1.8.0): tài khoản thử trong thư mục tạm, mọi lời gọi có khóa phiên đều kèm phiên đăng nhập ----
+    import dang_nhap as _dn
+    MK_THU = "Thu-kiem-9x7q"
+    TAI_KHOAN_THU = os.path.join(T, "tk_thu.json")
+    _dn.TaiKhoan(TAI_KHOAN_THU, os.path.join(T, "phien_bo.json")).ghi("admin", MK_THU)
+    CK = {"v": ""}
+    _goi_tho = goi
+
+
+    def dang_nhap_thu(k_):
+        c = http.client.HTTPConnection("127.0.0.1", CONG, timeout=30)
+        c.request("POST", "/api/dang-nhap", json.dumps({"ten": "admin", "mat_khau": MK_THU}).encode(), {"Host": f"127.0.0.1:{CONG}", "X-Khoa": k_})
+        r = c.getresponse()
+        r.read()
+        CK["v"] = (r.getheader("Set-Cookie") or "").split(";")[0]
+
+
+    def goi(m, d, b=None, h=None):  # noqa: F811
+        h = dict(h or {})
+        if "X-Khoa" in h:
+            if not CK["v"]:
+                dang_nhap_thu(h["X-Khoa"])
+            h["Cookie"] = CK["v"]
+        s_, b_ = _goi_tho(m, d, b, h)
+        if s_ == 401 and "X-Khoa" in h:
+            dang_nhap_thu(h["X-Khoa"])
+            h["Cookie"] = CK["v"]
+            s_, b_ = _goi_tho(m, d, b, h)
+        return s_, b_
 
     def khoa(giay=90):
         for _ in range(giay * 4):
@@ -165,6 +195,7 @@ try:
     kt("máy chủ thấy bản mới 1.0.1", s_ == 200 and json.loads(b_)["co_moi"] and json.loads(b_)["moi"] == "1.0.1")
     s_, _ = cn(K, "ap_dung")
     K2 = cho_doi_ban(K)
+    kt("phiên đăng nhập còn hiệu lực sau khi tự cập nhật, khởi động lại", bool(K2) and _goi_tho("GET", "/api/cap-nhat", h={"X-Khoa": K2, "Cookie": CK["v"]})[0] == 200)
     kt("bấm Cập nhật: tự khởi động lại, lên bản 1.0.1", s_ == 200 and K2 and cn(K2)["phien_ban"] == "1.0.1" and cn(K2)["co_ban_truoc"])
     cn(K2, "quay_lai")
     K3 = cho_doi_ban(K2)

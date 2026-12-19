@@ -33,6 +33,38 @@ def goi(m, d, b=None, h=None):
     return r.status, r.read()
 
 
+# ---- đăng nhập phần mềm (từ 1.8.0): tài khoản thử trong thư mục tạm, mọi lời gọi có khóa phiên đều kèm phiên đăng nhập ----
+import dang_nhap as _dn  # noqa: E402
+MK_THU = "Thu-kiem-9x7q"
+TAI_KHOAN_THU = os.path.join(T, "tk_thu.json")
+_dn.TaiKhoan(TAI_KHOAN_THU, os.path.join(T, "phien_bo.json")).ghi("admin", MK_THU)
+os.environ["TLCV_TAI_KHOAN"] = TAI_KHOAN_THU
+CK = {"v": ""}
+_goi_tho = goi
+
+
+def dang_nhap_thu(k_):
+    c = http.client.HTTPConnection("127.0.0.1", CONG, timeout=30)
+    c.request("POST", "/api/dang-nhap", json.dumps({"ten": "admin", "mat_khau": MK_THU}).encode(), {"Host": f"127.0.0.1:{CONG}", "X-Khoa": k_})
+    r = c.getresponse()
+    r.read()
+    CK["v"] = (r.getheader("Set-Cookie") or "").split(";")[0]
+
+
+def goi(m, d, b=None, h=None):  # noqa: F811
+    h = dict(h or {})
+    if "X-Khoa" in h:
+        if not CK["v"]:
+            dang_nhap_thu(h["X-Khoa"])
+        h["Cookie"] = CK["v"]
+    s_, b_ = _goi_tho(m, d, b, h)
+    if s_ == 401 and "X-Khoa" in h:
+        dang_nhap_thu(h["X-Khoa"])
+        h["Cookie"] = CK["v"]
+        s_, b_ = _goi_tho(m, d, b, h)
+    return s_, b_
+
+
 def khoa(giay=60, khac=None):
     t0 = time.time()
     while time.time() - t0 < giay:
@@ -135,6 +167,7 @@ try:
     s, b2 = goi("POST", "/api/cap-nhat", json.dumps({"hanh_dong": "ap_dung"}).encode(), H)
     K2 = khoa(90, K)
     kt(f"bản đã cài tự cập nhật lên {V1} và tự khởi động lại", s == 200 and K2 and json.loads(goi("GET", "/api/thiet-lap", h={"X-Khoa": K2})[1])["phien_ban"] == V1)
+    kt("phiên đăng nhập còn hiệu lực sau khi tự cập nhật, khởi động lại", bool(K2) and _goi_tho("GET", "/api/thiet-lap", h={"X-Khoa": K2, "Cookie": CK["v"]})[0] == 200)
     if not K2:
         raise SystemExit("Không thấy bản đã cập nhật chạy lên; dừng các mục sau.")
     goi("POST", "/api/cap-nhat", json.dumps({"hanh_dong": "quay_lai"}).encode(), {"X-Khoa": K2})

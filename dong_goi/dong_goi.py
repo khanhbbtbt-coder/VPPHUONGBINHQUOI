@@ -1,7 +1,8 @@
 """Đóng gói bộ cài: python dong_goi/dong_goi.py
 
 1. PyInstaller gói Python và thư viện thành thư mục TroLyPhanCongVan (tệp .exe + _internal).
-2. Chép mã của công cụ ra cạnh tệp .exe (để tự cập nhật được), ghi ban_cai_dat.txt.
+2. Chép mã của công cụ ra cạnh tệp .exe (để tự cập nhật được), ghi ban_cai_dat.txt,
+   chép Tesseract (nhận chữ bản scan) từ bản đã cài trên máy đóng gói vào thư mục tesseract/.
 3. Nén thư mục đó và gói cùng cai_dat.py thành một tệp TroLyCongVan-CaiDat-<phiên bản>.exe.
 Kết quả: dong_goi/ket_qua/
 """
@@ -20,6 +21,45 @@ KQ = os.path.join(DG, "ket_qua")
 sys.path.insert(0, GOC)
 import phat_hanh  # noqa: E402
 from phien_ban import PHIEN_BAN  # noqa: E402
+
+
+TESS_NGUON = os.environ.get("TLCV_TESS_NGUON", r"C:\Program Files\Tesseract-OCR")
+TESS_NGON_NGU = ("vie", "eng")
+
+
+def chep_tesseract(dich, nguon=TESS_NGUON):
+    """Chép tesseract.exe, đúng các DLL nó nạp (dò bảng import), dữ liệu tiếng Việt, tiếng Anh và giấy phép Apache 2.0.
+    Bỏ các công cụ huấn luyện, tài liệu, gói ngôn ngữ khác. Trả về dung lượng (MB)."""
+    import pefile
+    if not os.path.exists(os.path.join(nguon, "tesseract.exe")):
+        sys.exit(f"Không thấy Tesseract ở {nguon}. Cài Tesseract (bản UB Mannheim, có gói tiếng Việt) rồi đóng gói lại.")
+    co = {f.lower(): f for f in os.listdir(nguon) if f.lower().endswith(".dll")}
+    can, hang = set(), ["tesseract.exe"]
+    while hang:
+        t = hang.pop()
+        pe = pefile.PE(os.path.join(nguon, co.get(t, t)), fast_load=True)
+        pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
+        for e in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
+            n = e.dll.decode().lower()
+            if n in co and n not in can:
+                can.add(n)
+                hang.append(n)
+        pe.close()
+    shutil.rmtree(dich, ignore_errors=True)
+    os.makedirs(os.path.join(dich, "tessdata"))
+    for t in ["tesseract.exe"] + sorted(co[n] for n in can):
+        shutil.copy2(os.path.join(nguon, t), os.path.join(dich, t))
+    for nn in TESS_NGON_NGU:
+        shutil.copy2(os.path.join(nguon, "tessdata", nn + ".traineddata"), os.path.join(dich, "tessdata"))
+    for t in ("LICENSE", "AUTHORS", "README.md"):
+        g = os.path.join(nguon, "doc", t)
+        if os.path.exists(g):
+            shutil.copy2(g, os.path.join(dich, "GIAY-PHEP-" + t if t == "LICENSE" else t))
+    with open(os.path.join(dich, "DOC-TOI.txt"), "w", encoding="utf-8") as f:
+        f.write("Tesseract OCR (https://github.com/tesseract-ocr/tesseract), giấy phép Apache 2.0 (tệp GIAY-PHEP-LICENSE).\n"
+                "Trợ lý công văn dùng để nhận chữ trong bản scan, chạy trên máy này, không gửi gì ra ngoài.\n"
+                f"Chép từ bản cài Tesseract trên máy đóng gói; gồm {len(can)} DLL và dữ liệu ngôn ngữ: {', '.join(TESS_NGON_NGU)}.\n")
+    return sum(os.path.getsize(os.path.join(g, t)) for g, _, ts in os.walk(dich) for t in ts) / 1048576
 
 
 def chay(*lenh):
@@ -58,6 +98,7 @@ def main():
         shutil.copy2(os.path.join(GOC, *r.split("/")), dich)
     with open(os.path.join(ung, "ban_cai_dat.txt"), "w", encoding="utf-8") as f:
         f.write(PHIEN_BAN)
+    print(f"Tesseract kèm theo: {chep_tesseract(os.path.join(ung, 'tesseract')):.0f} MB")
     # 3. nén và gói bộ cài
     zp = os.path.join(XAY, "ung_dung.zip")
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:

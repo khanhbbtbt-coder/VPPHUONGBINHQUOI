@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 import cap_nhat
+import dang_nhap
 import ket_noi_qlvb
 import xu_ly
 from phien_ban import PHIEN_BAN
@@ -86,6 +87,10 @@ def thu_muc_tep():
 def cau_hinh():
     return CAU_HINH_CO_DINH or os.path.join(CAU_HINH_ND, f"don_vi_{ho_so()}.json")
 KHOA = secrets.token_urlsafe(24)
+TK = dang_nhap.TaiKhoan(os.environ.get("TLCV_TAI_KHOAN") or os.path.join(CAU_HINH_ND, "tai_khoan.json"),
+                        os.path.join(DU_LIEU_CO_DINH or DU_LIEU_GOC, "phien.json"))
+TEN_COOKIE = "tlcv_phien"
+TAC_GIA = "Phát triển bởi Lê Duy Khánh – Phòng HCTH BQLDA.PBQ"
 TOI_DA = 60 * 1024 * 1024
 DUOI = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".tif": "image/tiff", ".tiff": "image/tiff"}
@@ -128,14 +133,61 @@ def chuyen_du_lieu_cu():
     return False
 
 
+LOGO_RIENG = os.path.join(CAU_HINH_ND, "logo_rieng.b64")  # logo bạn chọn trong mục Đơn vị và cài đặt; cập nhật không đụng tới
+
+
 def logo_uri():
-    """Trả về (địa chỉ favicon, thẻ ảnh logo). Đổi cau_hinh/logo.b64 là đổi logo, không cần sửa mã."""
-    p = os.path.join(GOC, "cau_hinh", "logo.b64")
+    """Trả về (địa chỉ favicon, thẻ ảnh logo). Có logo riêng thì dùng logo riêng, không thì dùng cau_hinh/logo.b64."""
+    rieng = os.path.exists(LOGO_RIENG) and not CAU_HINH_CO_DINH
+    p = LOGO_RIENG if rieng else os.path.join(GOC, "cau_hinh", "logo.b64")
     if not os.path.exists(p):
         return "", ""
     with open(p, encoding="ascii") as f:
         uri = "data:image/png;base64," + f.read().strip()
-    return uri, f'<img src="{uri}" alt="Logo Ban Quản lý dự án đầu tư xây dựng phường Bình Quới">'
+    return uri, f'<img src="{uri}" alt="Logo đơn vị">'
+
+
+def doi_logo(du_lieu_uri):
+    """Nhận ảnh PNG/JPG (data URI) từ giao diện, chuẩn hóa thành PNG vuông tối đa 256 điểm ảnh, bỏ siêu dữ liệu.
+    Chuỗi rỗng: quay về logo mặc định."""
+    import base64
+    from PIL import Image
+    if not du_lieu_uri:
+        if os.path.exists(LOGO_RIENG):
+            os.remove(LOGO_RIENG)
+        return dict(ok=True, mac_dinh=True)
+    m = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)", du_lieu_uri)
+    if not m:
+        raise Loi("Chỉ nhận ảnh PNG, JPG hoặc WEBP.")
+    tho = base64.b64decode(m.group(2))
+    if len(tho) > 8 * 1024 * 1024:
+        raise Loi("Ảnh lớn hơn 8 MB.")
+    try:
+        im = Image.open(io.BytesIO(tho))
+        im.load()
+    except Exception:
+        raise Loi("Không đọc được ảnh.")
+    if im.width < 32 or im.height < 32:
+        raise Loi("Ảnh quá nhỏ, cần ít nhất 32 × 32 điểm ảnh.")
+    im = im.convert("RGBA")
+    canh = max(im.size)
+    vuong = Image.new("RGBA", (canh, canh), (255, 255, 255, 0))
+    vuong.paste(im, ((canh - im.width) // 2, (canh - im.height) // 2))
+    vuong.thumbnail((256, 256), Image.LANCZOS)
+    b = io.BytesIO()
+    vuong.save(b, "PNG", optimize=True)
+    os.makedirs(CAU_HINH_ND, exist_ok=True)
+    with open(LOGO_RIENG, "w", encoding="ascii") as f:
+        f.write(base64.b64encode(b.getvalue()).decode())
+    return dict(ok=True, mac_dinh=False)
+
+
+def nen_dang_nhap():
+    p = os.path.join(GOC, "cau_hinh", "nen_dang_nhap.b64")
+    if not os.path.exists(p):
+        return ""
+    with open(p, encoding="ascii") as f:
+        return "data:image/jpeg;base64," + f.read().strip()
 
 
 def lich_su(c):
@@ -318,11 +370,23 @@ def doc_noi_dung(toi_da=15, giay=300):
 
 
 def chuan_dong(d):
-    return {k: xu_ly.gon(str(d.get(k) or ""))[:1500] for k in ("so_ky_hieu", "trich_yeu", "co_quan", "ngay", "han", "do_mat", "do_khan")}
+    g = {k: xu_ly.gon(str(d.get(k) or ""))[:1500] for k in ("so_ky_hieu", "so_den", "trich_yeu", "co_quan", "ngay", "han", "do_mat", "do_khan")}
+    if "_so_cu" in d:
+        g["_so_cu"] = xu_ly.gon(str(d.get("_so_cu") or ""))[:1500]
+    return g
 
 
 def bam_dong(g):
-    return hashlib.sha256("|".join([xu_ly.bo_dau(g["so_ky_hieu"]), xu_ly.bo_dau(g["trich_yeu"]), g["ngay"]]).encode()).hexdigest()
+    """Khóa nhận diện văn bản. Dòng tự lấy từ QLVB dùng _so_cu (cột số đầu tiên, như trước 1.8.0) để khớp văn bản đã có."""
+    so = g["_so_cu"] if "_so_cu" in g else g["so_ky_hieu"]
+    return hashlib.sha256("|".join([xu_ly.bo_dau(so), xu_ly.bo_dau(g["trich_yeu"]), g["ngay"]]).encode()).hexdigest()
+
+
+def tach_so(so_ky_hieu):
+    so, _, kh = so_ky_hieu.partition("/")
+    if not kh:
+        so, kh = "", so_ky_hieu
+    return so.strip(), kh.strip()
 
 
 def nhan_bang(cac_dong, nguon="bang"):
@@ -336,64 +400,151 @@ def nhan_bang(cac_dong, nguon="bang"):
         if len(g["trich_yeu"]) < 5:
             kq["bo"] += 1
             continue
-        so, _, kh = g["so_ky_hieu"].partition("/")
-        if not kh:
-            so, kh = "", g["so_ky_hieu"]
+        so, kh = tach_so(g["so_ky_hieu"])
         khan = g["do_khan"] if xu_ly.bo_dau(g["do_khan"]) in ("khan", "thuong khan", "hoa toc") else ""
-        tt = dict(so=so.strip(), ky_hieu=kh.strip(), ngay=g["ngay"], co_quan=g["co_quan"], trich_yeu=g["trich_yeu"], han=g["han"],
+        tt = dict(so=so, ky_hieu=kh, so_ky_hieu=g["so_ky_hieu"], so_den=g["so_den"], ngay=g["ngay"], co_quan=g["co_quan"], trich_yeu=g["trich_yeu"], han=g["han"],
                   han_khac=[], cau_han="Hạn lấy từ danh sách QLVB" if g["han"] else "", khan=khan.upper(), viec=[],
                   canh_bao=["Chỉ có trích yếu từ danh sách. Công cụ sẽ tự đọc nội dung từ QLVB." if nguon == "qlvb" else "Chỉ có trích yếu từ danh sách. Thả thêm tệp văn bản để có việc cần làm và hạn."],
                   nguon=nguon, ten_tep="", so_trang=None, don_thu=xu_ly.la_don_thu(g["trich_yeu"], ""))
         r = them(tt, "", bam_dong(g))
         if "trung" in r and nguon == "qlvb":
-            nhan_nguon_qlvb(r["id"])
+            if nhan_nguon_qlvb(r["id"], g):
+                kq["sua_so"] = kq.get("sua_so", 0) + 1
         kq["trung" if "trung" in r else "moi"] += 1
     return kq
 
 
-def nhan_nguon_qlvb(i):
-    """Văn bản đã có (dán tay hoặc lấy bằng bản cũ) nay thấy trong danh sách tự lấy: đánh dấu để đối chiếu."""
+def nhan_nguon_qlvb(i, g=None):
+    """Văn bản đã có (dán tay hoặc lấy bằng bản cũ) nay thấy trong danh sách tự lấy: đánh dấu để đối chiếu.
+    Bản trước 1.8.0 lưu nhầm số đến làm số ký hiệu: sửa lại theo cột Số ký hiệu. Trả về True nếu đã sửa số."""
     with khoa_ghi:
         c = csdl()
         try:
             r = c.execute("SELECT tt FROM cv WHERE id=?", (i,)).fetchone()
             tt = json.loads(r["tt"])
+            doi = sua = False
             if tt.get("nguon") == "bang":
-                tt["nguon"] = "qlvb"
+                tt["nguon"], doi = "qlvb", True
+            if g and g.get("so_ky_hieu") and tt.get("so_ky_hieu") != g["so_ky_hieu"]:
+                tt["so"], tt["ky_hieu"] = tach_so(g["so_ky_hieu"])
+                tt.update(so_ky_hieu=g["so_ky_hieu"], so_den=g.get("so_den", ""))
+                doi = sua = True
+            if doi:
                 c.execute("UPDATE cv SET tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), i))
                 c.commit()
+            return sua
         finally:
             c.close()
 
 
-def dong_bo(cac_dong):
-    """Đối chiếu với danh sách chờ xử lý vừa đọc đủ trên QLVB.
-    Đã duyệt mà không còn trong danh sách -> coi như đã chuyển. Chưa duyệt mà không còn -> xử lý ngoài công cụ.
-    Văn bản 'ngoài công cụ' quay lại danh sách (bị trả lại) -> chờ duyệt lại."""
+def dong_bo(cac_dong, bat_dau=""):
+    """Đối chiếu với danh sách chờ xử lý vừa đọc đủ trên QLVB (bat_dau: lúc bắt đầu đọc).
+    Không còn trong danh sách: đã duyệt -> coi như đã chuyển; chưa duyệt -> xử lý ngoài công cụ; ghi lúc thấy vắng (vang_luc)
+    để đối chiếu tiếp với mục Trả lại, Đã xử lý trên QLVB (doi_chieu_qlvb).
+    Quay lại danh sách: 'ngoài công cụ' -> chờ duyệt; đã chuyển hoặc bị trả lại mà trước đó đã thấy vắng -> chờ duyệt lại (bị trả về)."""
     con = {bam_dong(chuan_dong(d)) for d in cac_dong}
-    doi, luc = dict(xong=0, ngoai=0, lai=0), datetime.now().isoformat(timespec="seconds")
+    doi, luc = dict(xong=0, ngoai=0, lai=0, ve=0), datetime.now().isoformat(timespec="milliseconds")
     with khoa_ghi:
         c = csdl()
         try:
             for r in c.execute("SELECT id, bam, trang_thai, tt, qd FROM cv").fetchall():
-                if json.loads(r["tt"]).get("nguon") != "qlvb":
+                tt = json.loads(r["tt"])
+                if tt.get("nguon") != "qlvb":
                     continue
+                qd = json.loads(r["qd"]) if r["qd"] else None
                 if r["bam"] in con:
                     if r["trang_thai"] == "ngoai":
-                        c.execute("UPDATE cv SET trang_thai='cho' WHERE id=?", (r["id"],))
+                        tt.pop("vang_luc", None)
+                        tt.pop("doi_chieu", None)
+                        c.execute("UPDATE cv SET trang_thai='cho', tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), r["id"]))
                         doi["lai"] += 1
-                elif r["trang_thai"] == "duyet":
-                    qd = json.loads(r["qd"])
+                    elif r["trang_thai"] in ("xong", "tra_lai") and tt.get("vang_luc") and (not bat_dau or tt["vang_luc"] < bat_dau):
+                        # đã rời danh sách chờ rồi nay quay lại: bị trả về để xử lý lại
+                        tt.update(bi_tra_ve=luc, qd_truoc=qd)
+                        tt.pop("vang_luc", None)
+                        tt.pop("doi_chieu", None)
+                        c.execute("UPDATE cv SET trang_thai='cho', qd=NULL, tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), r["id"]))
+                        doi["ve"] += 1
+                    continue
+                if r["trang_thai"] not in ("duyet", "cho", "xong", "ngoai"):
+                    continue
+                if not tt.get("vang_luc"):
+                    tt["vang_luc"] = luc
+                    if qd and (qd.get("chuyen") or {}).get("tt") == "xong":
+                        tt["doi_chieu"] = dict(kq="cong_cu", luc=luc)  # công cụ đã chuyển và QLVB báo thành công
+                if r["trang_thai"] == "duyet":
                     qd["tu_dong_xong"] = luc
-                    c.execute("UPDATE cv SET trang_thai='xong', qd=? WHERE id=?", (json.dumps(qd, ensure_ascii=False), r["id"]))
+                    c.execute("UPDATE cv SET trang_thai='xong', qd=?, tt=? WHERE id=?", (json.dumps(qd, ensure_ascii=False), json.dumps(tt, ensure_ascii=False), r["id"]))
                     doi["xong"] += 1
                 elif r["trang_thai"] == "cho":
-                    c.execute("UPDATE cv SET trang_thai='ngoai' WHERE id=?", (r["id"],))
+                    c.execute("UPDATE cv SET trang_thai='ngoai', tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), r["id"]))
                     doi["ngoai"] += 1
+                else:
+                    c.execute("UPDATE cv SET tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), r["id"]))
             c.commit()
         finally:
             c.close()
     return doi
+
+
+DOI_CHIEU_LAN = 3  # thử đối chiếu tối đa 3 lần lấy (khoảng 30 phút) rồi để "chưa xác định"
+
+
+def can_doi_chieu():
+    """Văn bản đã rời danh sách chờ trong 30 ngày qua mà chưa rõ đi đâu."""
+    ra = []
+    han = (datetime.now().timestamp() - 30 * 86400)
+    c = csdl()
+    try:
+        for r in c.execute("SELECT id, trang_thai, tt FROM cv WHERE trang_thai IN ('xong','ngoai')").fetchall():
+            tt = json.loads(r["tt"])
+            dc = tt.get("doi_chieu") or {}
+            if tt.get("nguon") != "qlvb" or not tt.get("vang_luc") or dc.get("kq") in ("cong_cu", "da_xu_ly", "tra_lai"):
+                continue
+            if dc.get("lan", 0) >= DOI_CHIEU_LAN or datetime.fromisoformat(tt["vang_luc"]).timestamp() < han:
+                continue
+            ra.append((r["id"], tt))
+    finally:
+        c.close()
+    return ra
+
+
+def doi_chieu_qlvb():
+    """Văn bản rời danh sách chờ đã đi đâu: tìm trong mục 'Văn bản đến trả lại' và 'Văn bản đến đã xử lý' của QLVB.
+    Có trong Trả lại -> trạng thái tra_lai (bị trả lại hoặc thu hồi). Có trong Đã xử lý -> xác nhận đã xử lý trên QLVB.
+    Không thấy ở đâu -> thử lại ở lần lấy sau; quá 3 lần -> 'chưa xác định' (có thể bị thu hồi, hoặc nằm ngoài các trang đã đọc).
+    Trả về dict đếm, hoặc None nếu không có gì cần đối chiếu."""
+    cac = can_doi_chieu()
+    if not cac:
+        return None
+    ds = {}
+    for ma in ("tra_lai", "da_xu_ly"):
+        ds[ma] = ket_noi_qlvb.doc_muc(ma, 6)[0]
+    dem, luc = dict(tra_lai=0, da_xu_ly=0, chua_ro=0), datetime.now().isoformat(timespec="seconds")
+    with khoa_ghi:
+        c = csdl()
+        try:
+            for i, tt in cac:
+                ty = tt.get("trich_yeu", "")
+                so = tt.get("so_ky_hieu", "")
+                dc = dict(tt.get("doi_chieu") or {})
+                if ket_noi_qlvb.khop_doi_chieu(so, ty, ds["tra_lai"]):
+                    tt["doi_chieu"] = dict(kq="tra_lai", luc=luc)
+                    c.execute("UPDATE cv SET trang_thai='tra_lai', tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), i))
+                    dem["tra_lai"] += 1
+                    continue
+                if ket_noi_qlvb.khop_doi_chieu(so, ty, ds["da_xu_ly"]):
+                    tt["doi_chieu"] = dict(kq="da_xu_ly", luc=luc)
+                    dem["da_xu_ly"] += 1
+                else:
+                    lan = dc.get("lan", 0) + 1
+                    tt["doi_chieu"] = dict(kq="khong_thay" if lan >= DOI_CHIEU_LAN else "dang_tim", luc=luc, lan=lan)
+                    dem["chua_ro"] += lan >= DOI_CHIEU_LAN
+                c.execute("UPDATE cv SET tt=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), i))
+            c.commit()
+        finally:
+            c.close()
+    return dem
 
 
 def duyet(ds):
@@ -593,10 +744,13 @@ def keo_ngay():
 
     def chay():
         try:
+            bat_dau = datetime.now().isoformat(timespec="milliseconds")
             dong, tt = ket_noi_qlvb.lay_danh_sach()
             kq = nhan_bang(dong, "qlvb")
+            if kq.get("sua_so"):
+                tinh_lai()  # số ký hiệu đúng thì quy tắc theo nơi ban hành mới chấm được
             du = tt.get("tong") is not None and tt["tong"] == len(dong)
-            db = dong_bo(dong) if du else None
+            db = dong_bo(dong, bat_dau) if du else None
             tb = f"Đọc {len(dong)}" + (f"/{tt['tong']}" if tt.get("tong") is not None else "") + f" văn bản chờ xử lý, thêm {kq['moi']} mới"
             if kq["mat"]:
                 tb += f", loại {kq['mat']} văn bản mật"
@@ -606,6 +760,19 @@ def keo_ngay():
                 tb += f"; {db['ngoai']} văn bản được xử lý trên QLVB mà không qua công cụ"
             if db and db["lai"]:
                 tb += f"; {db['lai']} văn bản quay lại danh sách chờ"
+            if db and db["ve"]:
+                tb += f"; {db['ve']} văn bản đã chuyển bị trả về, cần duyệt lại"
+            if du:
+                try:
+                    dc = doi_chieu_qlvb()
+                except ket_noi_qlvb.LoiKetNoi:
+                    dc = None
+                if dc and dc["tra_lai"]:
+                    tb += f"; {dc['tra_lai']} văn bản bị trả lại hoặc thu hồi trên QLVB"
+                if dc and dc["chua_ro"]:
+                    tb += f"; {dc['chua_ro']} văn bản không thấy trong mục Đã xử lý và Trả lại (có thể bị thu hồi)"
+                if dc and any(dc.values()):
+                    db = dict(db, dc=1)
             if not du:
                 tb += ". Chưa đối chiếu trạng thái vì số dòng đọc được khác số trên menu"
             KEO.update(loai="ok", moi=kq["moi"], doi=bool(db and any(db.values())), thong_diep=tb + ".")
@@ -987,6 +1154,78 @@ def vong_cap_nhat():
         time.sleep(6 * 3600)
 
 
+def tinh_trang_chuyen(d):
+    kq = (d.get("doi_chieu") or {}).get("kq")
+    if d["trang_thai"] == "tra_lai":
+        return "Bị trả lại hoặc thu hồi trên QLVB"
+    if d["trang_thai"] != "xong":
+        return "Chưa"
+    if kq == "cong_cu" or (d["qd"].get("chuyen") or {}).get("tt") == "xong":
+        return "Có (công cụ chuyển, QLVB báo thành công)"
+    if kq == "da_xu_ly":
+        return "Có (thấy trong mục Đã xử lý trên QLVB)"
+    if kq == "khong_thay":
+        return "Chưa xác định (không thấy trong Đã xử lý, Trả lại)"
+    return "Có (công cụ tự nhận biết)" if d["qd"].get("tu_dong_xong") else "Có"
+
+
+def thong_ke_de_xuat():
+    """Độ chính xác của đề xuất: so đơn vị chủ trì công cụ đề xuất (dx) với đơn vị bạn đã duyệt (qd).
+    Chỉ đếm, không có nội dung công văn ngoài trích yếu của các lần phải sửa gần nhất (để mở lại phiếu)."""
+    from datetime import timedelta
+    c = csdl()
+    try:
+        rows = c.execute("SELECT id, tt, dx, qd FROM cv WHERE qd IS NOT NULL").fetchall()
+    finally:
+        c.close()
+    ten = {d["ma"]: d.get("ngan") or d["ten"] for d in don_vi()}
+    tong = dict(n=0, dung=0, khong_dx=0, ph_n=0, ph_dung=0)
+    muc = {k: dict(n=0, dung=0) for k in ("ro", "xem", "thieu")}
+    theo_dv, tuan, sua = {}, {}, []
+    hom_nay = date.today()
+    dau_tuan = hom_nay - timedelta(days=hom_nay.weekday())
+    for r in rows:
+        dx, qd, tt = json.loads(r["dx"]), json.loads(r["qd"]), json.loads(r["tt"])
+        dct, qct, m = dx.get("chu_tri", ""), qd.get("chu_tri", ""), dx.get("muc", "thieu")
+        dung = bool(dct) and dct == qct
+        tong["n"] += 1
+        tong["dung"] += dung
+        tong["khong_dx"] += not dct
+        mm = muc.setdefault(m, dict(n=0, dung=0))
+        mm["n"] += 1
+        mm["dung"] += dung
+        if dct:
+            t = theo_dv.setdefault(dct, dict(ma=dct, ten=ten.get(dct, dct), n=0, dung=0, sang={}))
+            t["n"] += 1
+            t["dung"] += dung
+            if not dung:
+                t["sang"][qct] = t["sang"].get(qct, 0) + 1
+        if dung:
+            tong["ph_n"] += 1
+            tong["ph_dung"] += set(dx.get("phoi_hop") or []) == set(qd.get("phoi_hop") or [])
+        try:
+            ngay = datetime.fromisoformat(qd.get("luc", "")).date()
+        except ValueError:
+            ngay = None
+        if ngay:
+            so_tuan = (dau_tuan - (ngay - timedelta(days=ngay.weekday()))).days // 7
+            if 0 <= so_tuan < 8:
+                w = tuan.setdefault(so_tuan, dict(n=0, dung=0))
+                w["n"] += 1
+                w["dung"] += dung
+        if dct and not dung:
+            sua.append(dict(id=r["id"], trich_yeu=tt.get("trich_yeu", "")[:200], de_xuat=ten.get(dct, dct), da_giao=ten.get(qct, qct), luc=qd.get("luc", ""), muc=m))
+    for t in theo_dv.values():
+        t["sang"] = [dict(ten=ten.get(k, k), n=v) for k, v in sorted(t["sang"].items(), key=lambda x: -x[1])[:3]]
+    cac_tuan = []
+    for k in range(7, -1, -1):
+        bd = dau_tuan - timedelta(days=7 * k)
+        w = tuan.get(k, dict(n=0, dung=0))
+        cac_tuan.append(dict(tu=bd.isoformat(), n=w["n"], dung=w["dung"]))
+    sua.sort(key=lambda x: x["luc"], reverse=True)
+    return dict(tong=tong, muc=muc, theo_dv=sorted(theo_dv.values(), key=lambda t: -t["n"]), tuan=cac_tuan, sua=sua[:20])
+
+
 def xuat_excel():
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -1004,7 +1243,7 @@ def xuat_excel():
     for n, d in enumerate(ds, 1):
         q = d["qd"]
         ws.append([n, "/".join(x for x in (d["so"], d["ky_hieu"]) if x), d["ngay"], d["co_quan"], d["trich_yeu"], ten[q["chu_tri"]],
-                   "; ".join(ten[p] for p in q["phoi_hop"]), q["han"], q["y_kien"], ("Có (công cụ tự nhận biết)" if q.get("tu_dong_xong") else "Có") if d["trang_thai"] == "xong" else "Chưa"])
+                   "; ".join(ten[p] for p in q["phoi_hop"]), q["han"], q["y_kien"], tinh_trang_chuyen(d)])
     for i, (_, r) in enumerate(cot):
         ws.column_dimensions[chr(65 + i)].width = r
     for h in ws.iter_rows():
@@ -1065,10 +1304,12 @@ class XuLy(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _gui(self, ma, du_lieu, kieu="application/json; charset=utf-8"):
+    def _gui(self, ma, du_lieu, kieu="application/json; charset=utf-8", them=()):
         if not isinstance(du_lieu, bytes):
             du_lieu = json.dumps(du_lieu, ensure_ascii=False).encode()
         self.send_response(ma)
+        for k, v in them:
+            self.send_header(k, v)
         for k, v in (("Content-Type", kieu), ("Content-Length", str(len(du_lieu))), ("Cache-Control", "no-store"),
                      ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Referrer-Policy", "no-referrer"),
                      ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-" + KHOA +
@@ -1077,13 +1318,26 @@ class XuLy(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(du_lieu)
 
-    def _chan(self, can_khoa=True):
-        """Chặn trang web khác trên trình duyệt gọi vào công cụ này."""
+    def _phien(self):
+        for phan in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = phan.strip().partition("=")
+            if k == TEN_COOKIE:
+                return v
+        return ""
+
+    def _da_dang_nhap(self):
+        return TK.con_han(self._phien())
+
+    def _chan(self, can_khoa=True, can_dang_nhap=True):
+        """Chặn trang web khác trên trình duyệt gọi vào công cụ này; chặn khi chưa đăng nhập."""
         if self.headers.get("Host") not in (f"127.0.0.1:{CONG}", f"localhost:{CONG}"):
             self._gui(403, dict(loi="Từ chối."))
             return True
         if can_khoa and not secrets.compare_digest(self.headers.get("X-Khoa", ""), KHOA):
             self._gui(403, dict(loi="Phiên đã cũ. Tải lại trang."))
+            return True
+        if can_dang_nhap and not self._da_dang_nhap():
+            self._gui(401, dict(loi="Phiên đăng nhập đã hết. Đăng nhập lại.", can_dang_nhap=True))
             return True
         return False
 
@@ -1100,14 +1354,18 @@ class XuLy(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
-        if self._chan(u.path != "/"):
+        if self._chan(u.path != "/", u.path != "/"):
             return
         if u.path == "/":
-            with open(os.path.join(GOC, "giao_dien.html"), encoding="utf-8") as f:
+            dn = self._da_dang_nhap()
+            with open(os.path.join(GOC, "giao_dien.html" if dn else "dang_nhap.html"), encoding="utf-8") as f:
                 trang = f.read()
             uri, the = logo_uri()
-            trang = trang.replace("__KHOA__", KHOA).replace("__FAVICON__", uri).replace("<!--LOGO-->", the)
+            trang = (trang.replace("__KHOA__", KHOA).replace("__FAVICON__", uri).replace("<!--LOGO-->", the)
+                     .replace("__TAC_GIA__", TAC_GIA).replace("__PHIEN_BAN__", PHIEN_BAN).replace("__NEN__", "" if dn else nen_dang_nhap()))
             return self._gui(200, trang.encode(), "text/html; charset=utf-8")
+        if u.path == "/api/tai-khoan":
+            return self._gui(200, TK.thong_tin())
         if u.path == "/api/ds":
             def lay():
                 c = csdl()
@@ -1134,6 +1392,8 @@ class XuLy(BaseHTTPRequestHandler):
                                            tu_kiem_tra_cap_nhat=thiet_lap()["tu_kiem_tra_cap_nhat"], tu_chuyen=thiet_lap()["tu_chuyen"], phien_ban=PHIEN_BAN))
         if u.path == "/api/chuyen":
             return self._gui(200, dict(CHUYEN, hang=len(HANG_CHUYEN), tu_chuyen=thiet_lap()["tu_chuyen"]))
+        if u.path == "/api/thong-ke":
+            return self._chay(thong_ke_de_xuat)
         if u.path == "/api/xuat":
             return self._gui(200, xuat_excel(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         if u.path == "/api/tep":
@@ -1152,9 +1412,35 @@ class XuLy(BaseHTTPRequestHandler):
             self.close_connection = True
             return self._gui(413, dict(loi="Tệp lớn hơn 60 MB."))
         than = self.rfile.read(n)
-        if self._chan():
-            return
         d = urlparse(self.path).path
+        if self._chan(can_dang_nhap=d != "/api/dang-nhap"):
+            return
+        if d == "/api/dang-nhap":
+            try:
+                j = json.loads(than)
+                ma = TK.dang_nhap(str(j.get("ten", ""))[:100], str(j.get("mat_khau", ""))[:200])
+            except dang_nhap.LoiDangNhap as e:
+                ghi_nhat_ky("dang_nhap | sai")
+                return self._gui(400, dict(loi=str(e)))
+            except (ValueError, AttributeError):
+                return self._gui(400, dict(loi="Dữ liệu gửi lên không hợp lệ."))
+            ghi_nhat_ky("dang_nhap | đúng")
+            return self._gui(200, dict(ok=True), them=[("Set-Cookie", f"{TEN_COOKIE}={ma}; Path=/; HttpOnly; SameSite=Strict; Max-Age={dang_nhap.THOI_HAN}")])
+        if d == "/api/dang-xuat":
+            TK.huy(self._phien())
+            return self._gui(200, dict(ok=True), them=[("Set-Cookie", f"{TEN_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")])
+        if d == "/api/doi-mat-khau":
+            try:
+                j = json.loads(than)
+                TK.doi_mat_khau(str(j.get("cu", ""))[:200], str(j.get("moi", ""))[:200], giu_phien=self._phien())
+            except dang_nhap.LoiDangNhap as e:
+                return self._gui(400, dict(loi=str(e)))
+            except (ValueError, AttributeError):
+                return self._gui(400, dict(loi="Dữ liệu gửi lên không hợp lệ."))
+            ghi_nhat_ky("doi_mat_khau | đã đổi")
+            return self._gui(200, dict(ok=True))
+        if d == "/api/logo":
+            return self._chay(lambda: doi_logo(str(json.loads(than).get("anh") or "")))
         if d == "/api/tep":
             return self._chay(lambda: nhan_tep(unquote(self.headers.get("X-Ten-Tep", "")), than))
         if d == "/api/doc-excel":

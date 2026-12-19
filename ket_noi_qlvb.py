@@ -28,7 +28,8 @@ MIEN = "qlvb.tphcm.gov.vn"
 
 # Ghép cột theo tên tiêu đề — GIỮ KHỚP với bảng COT trong giao_dien.html.
 COT = {
-    "so_ky_hieu": ["so ky hieu", "so/ky hieu", "so, ky hieu", "so hieu", "ky hieu", "so van ban", "so vb", "so cong van", "so den"],
+    "so_ky_hieu": ["so ky hieu", "so/ky hieu", "so, ky hieu", "so hieu", "ky hieu", "so van ban", "so vb", "so cong van"],
+    "so_den": ["so den"],  # trước 1.8.0 "Số đến" bị ghép nhầm vào số ký hiệu (cột Số đến đứng trước); xem _so_cu
     "trich_yeu": ["trich yeu", "noi dung", "trich yeu noi dung"],
     "co_quan": ["co quan ban hanh", "don vi ban hanh", "noi ban hanh", "noi gui", "don vi gui", "co quan", "noi phat hanh"],
     "ngay": ["ngay ban hanh", "ngay van ban", "ngay vb", "ngay ky", "ngay den"],
@@ -122,11 +123,16 @@ def thanh_dong(tieu_de, hang_du_lieu):
     if "trich_yeu" not in cot:
         rong = max((len(h) for h in hang_du_lieu), default=0)
         cot["trich_yeu"] = max(range(rong), key=lambda i: sum(len(h[i]) for h in hang_du_lieu if i < len(h)), default=0) if rong else 0
+    # Khóa nhận diện văn bản (bam) trước 1.8.0 dùng cột đầu tiên khớp "số ký hiệu" hoặc "số đến": giữ nguyên để không sinh trùng.
+    cu = min((cot[k] for k in ("so_ky_hieu", "so_den") if k in cot), default=None)
     dong = []
     for h in hang_du_lieu:
         if not any(x.strip() for x in h):
             continue
-        dong.append({k: (h[i] if i < len(h) else "") for k, i in cot.items()})
+        d = {k: (h[i] if i < len(h) else "") for k, i in cot.items()}
+        if cu is not None:
+            d["_so_cu"] = h[cu] if cu < len(h) else ""
+        dong.append(d)
     return cot, dong
 
 
@@ -185,7 +191,7 @@ def _cho(pg, fr, truoc, giay=10):
     return fr.evaluate(DOC_QLVB_JS)
 
 
-def doc_qlvb(pg, fr, kq):
+def doc_qlvb(pg, fr, kq, toi_da_trang=40):
     """Đặt 50 dòng mỗi trang rồi lật lần lượt từng trang. Chỉ điều hướng danh sách, không mở hay chuyển văn bản nào."""
     o = fr.query_selector("#selectPageRec")
     if o and o.is_visible():
@@ -209,7 +215,7 @@ def doc_qlvb(pg, fr, kq):
     gom(kq)
     cuoi = kq["trang_cuoi"]
     n = 2
-    while n <= min(cuoi, 40):
+    while n <= min(cuoi, toi_da_trang):
         moi = toi_trang(n, kq)
         if moi is None:
             break
@@ -644,6 +650,102 @@ def dong_the_dien():
         pg, _ = _the_ten(tr, TEN_DIEN, tao=False)
         if pg:
             pg.close()
+
+
+# ---------------- Đối chiếu: văn bản biến khỏi danh sách chờ đã đi đâu ----------------
+MUC_DOI_CHIEU = {"tra_lai": "Văn bản đến trả lại", "da_xu_ly": "Văn bản đến đã xử lý"}
+
+
+def _bam_menu(pg, nhan):
+    """Bấm mục menu có đúng nhãn (bỏ số đếm trong ngoặc). Mục con có thể đang thu gọn nên bấm bằng JS."""
+    for a in pg.query_selector_all("a"):
+        if re.sub(r"\s+", " ", re.sub(r"\(\d+\)", " ", a.text_content() or "")).strip() == nhan:
+            if a.is_visible():
+                a.click()
+            else:
+                pg.evaluate("e => e.click()", a)
+            return True
+    return False
+
+
+def _dong_doi_chieu(td, dong):
+    """Mỗi dòng: các ô có tiêu đề 'Số ký hiệu' và 'Trích yếu' (danh sách đã xử lý có hai cột Trích yếu), đã bỏ dấu."""
+    i_so = [i for i, t in enumerate(td) if xu_ly.bo_dau(t) in ("so ky hieu", "so/ky hieu", "so, ky hieu")]
+    i_ty = [i for i, t in enumerate(td) if xu_ly.bo_dau(t).startswith("trich yeu")]
+    ra = []
+    for h in dong:
+        so = [xu_ly.bo_dau(h[i]).replace(" ", "") for i in i_so if i < len(h) and h[i].strip()]
+        ty = [xu_ly.bo_dau(h[i]) for i in i_ty if i < len(h) and h[i].strip()]
+        if so or ty:
+            ra.append(dict(so=so, ty=ty))
+    return ra
+
+
+def doc_muc(ma, toi_da_trang=6):
+    """Đọc danh sách 'Văn bản đến trả lại' hoặc 'Văn bản đến đã xử lý' (tối đa toi_da_trang trang, 50 dòng một trang)
+    trên thẻ đọc của công cụ. Chỉ điều hướng danh sách, không mở hay chuyển văn bản nào.
+    Trả về (các dòng rút gọn để so khớp, số trang đã đọc, số trang có)."""
+    gia = os.environ.get("TLCV_HTML_GIA_" + ma.upper())
+    if gia:  # kiểm thử
+        td, du_lieu, _ = chon_tot_nhat([(os.path.basename(gia), open(gia, encoding="utf-8").read())])
+        return _dong_doi_chieu(td or [], du_lieu or []), 1, 1
+    if os.environ.get("TLCV_HTML_GIA"):
+        raise LoiKetNoi("khong_doi_chieu", "Kiểm thử: không có trang giả cho mục " + MUC_DOI_CHIEU[ma] + ".")
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        try:
+            tr = p.chromium.connect_over_cdp(CDP, timeout=8000)
+        except Exception:
+            raise LoiKetNoi("chua_mo_chrome", "Cửa sổ Chrome của công cụ đang đóng.")
+        pg = the_cong_cu(tr)
+        pg.goto(TRANG_QLVB, wait_until="domcontentloaded", timeout=30000)
+        try:
+            pg.wait_for_load_state("networkidle", timeout=15000)
+        except Exception:
+            pass
+        if pg.evaluate("window.name") != TEN_THE:
+            pg.evaluate(f"window.name = '{TEN_THE}'")
+        if _dang_nhap(pg):
+            raise LoiKetNoi("can_dang_nhap", "QLVB đang chờ đăng nhập.")
+        if not _bam_menu(pg, MUC_DOI_CHIEU[ma]):
+            raise LoiKetNoi("khong_thay_muc", f"Không thấy mục {MUC_DOI_CHIEU[ma]} trên QLVB.")
+        kq, fr_bang = None, None
+        for _ in range(40):  # chờ bảng của mục mới hiện (có thể trống)
+            pg.wait_for_timeout(250)
+            for fr in pg.frames:
+                try:
+                    k = fr.evaluate(DOC_QLVB_JS)
+                except Exception:
+                    continue
+                if k and any(xu_ly.bo_dau(t) == "trich yeu" for t in k["td"]) and not any(xu_ly.bo_dau(t) == "phong ban nhan hoac nguoi nhan" for t in k["td"]):
+                    kq, fr_bang = k, fr
+            if kq:
+                break
+        if not kq:
+            raise LoiKetNoi("khong_thay_ds", f"Không đọc được danh sách {MUC_DOI_CHIEU[ma]}.")
+        if not kq["dong"]:
+            return [], 0, 0
+        td, dong, cuoi = doc_qlvb(pg, fr_bang, kq, toi_da_trang)
+        return _dong_doi_chieu(td, dong), min(cuoi, toi_da_trang), cuoi
+
+
+def khop_doi_chieu(so_ky_hieu, trich_yeu, cac_dong):
+    """Văn bản có trong danh sách không: trùng số ký hiệu và trích yếu trùng (hoặc là phần đầu của nhau, ít nhất 40 ký tự)."""
+    so = xu_ly.bo_dau(so_ky_hieu or "").replace(" ", "")
+    ty = xu_ly.bo_dau(trich_yeu or "")
+    if not ty:
+        return False
+    def giong(a, b):
+        if a == b:
+            return True
+        n = min(len(a), len(b))
+        return n >= 40 and a[:n] == b[:n]
+    for d in cac_dong:
+        if so and d["so"] and so not in d["so"]:
+            continue  # có số ký hiệu ở cả hai bên thì phải trùng; thiếu một bên thì chỉ so trích yếu
+        if any(giong(ty, x) for x in d["ty"]):
+            return True
+    return False
 
 
 def lay_danh_sach():

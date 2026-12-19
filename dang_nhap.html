@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập – Trợ lý công văn</title>
+<link rel="icon" href="__FAVICON__">
+<script nonce="__KHOA__">try{const m=localStorage.getItem("tlcv_mau");if(m)document.documentElement.dataset.mau=m}catch{}</script>
+<style>
+:root{--muc:#13284A;--muc-2:#1B355F;--kim:#C9A13B;--giay:#fff;--chu:#17202C;--phu:#5A6575;--ke-dam:#BCC5D1;--xanh:#1F4C8A;--xanh-dam:#173B6C;--son:#B3261E;--son-nhat:#F8E7E5;--o:#fff;
+ --f-ui:"Segoe UI",system-ui,sans-serif;--f-vb:"Times New Roman",Times,serif}
+[data-mau=luc]{--muc:#0F3A33;--muc-2:#17493F;--xanh:#1D6B5C;--xanh-dam:#15524A}
+[data-mau=go]{--muc:#3B2A1E;--muc-2:#4A3627;--kim:#D2A54A;--xanh:#8A4F24;--xanh-dam:#6E3E1B}
+[data-mau=than]{--muc:#23272E;--muc-2:#2F343C;--xanh:#2D5F93;--xanh-dam:#234B75}
+[data-mau=toi]{color-scheme:dark;--muc:#0A111B;--muc-2:#142030;--giay:#16202D;--chu:#E3E8EF;--phu:#9AA6B6;--ke-dam:#3A4759;--xanh:#4A86D6;--xanh-dam:#3A70BA;--son:#F07A70;--son-nhat:#3A1F22;--o:#101924}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 var(--f-ui);color:var(--chu);background:var(--muc);min-height:100vh;display:grid;grid-template-rows:1fr auto;overflow-x:hidden}
+/* ảnh phối cảnh trải ngang đáy màn hình, giữ đủ bán đảo */
+.toan-canh{position:fixed;left:0;right:0;bottom:0;height:max(42vh,calc(100vw / 3.67));background:var(--muc) center 55%/cover no-repeat;z-index:0}
+.toan-canh::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--muc) 0%,color-mix(in srgb,var(--muc) 55%,transparent) 22%,transparent 48%,rgba(5,12,24,.12) 72%,rgba(5,12,24,.78) 100%)}
+.khung{position:relative;z-index:1;display:grid;place-items:center;padding:6vh 20px calc(max(42vh,100vw / 3.67) * .42)}
+.the{width:min(400px,100%);background:var(--giay);border-radius:10px;padding:30px 32px 26px;box-shadow:0 24px 60px rgba(5,12,24,.38),0 2px 6px rgba(5,12,24,.2);border-top:4px solid var(--kim)}
+.dau{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.dau-logo{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 0 0 2px var(--kim)}
+.dau-logo img{width:50px;height:50px;object-fit:contain}
+.dau small{display:block;color:var(--phu);font-size:13px;letter-spacing:.01em}
+h1{font:700 27px/1.15 var(--f-vb);margin:2px 0 0;color:var(--chu)}
+label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 5px}
+.o{display:flex;border:1px solid var(--ke-dam);border-radius:6px;background:var(--o)}
+.o:focus-within{border-color:var(--xanh);box-shadow:0 0 0 2px color-mix(in srgb,var(--xanh) 25%,transparent)}
+input{flex:1;min-width:0;font:inherit;color:inherit;border:0;background:none;padding:10px 12px;outline:none;min-height:44px}
+.hien{font:inherit;font-size:13px;border:0;border-left:1px solid var(--ke-dam);background:none;color:var(--xanh);padding:0 14px;cursor:pointer;border-radius:0 6px 6px 0}
+.hien:hover{background:color-mix(in srgb,var(--xanh) 8%,transparent)}
+.loi{margin:14px 0 0;padding:9px 12px;border-radius:6px;background:var(--son-nhat);color:var(--son);font-size:13.5px}
+.loi:empty{display:none}
+button.vao{margin-top:20px;width:100%;min-height:46px;font:600 15px var(--f-ui);color:#fff;background:var(--xanh);border:1px solid var(--xanh);border-radius:6px;cursor:pointer}
+button.vao:hover{background:var(--xanh-dam)}
+button.vao:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:2px solid var(--xanh);outline-offset:2px}
+.ghi{margin:16px 0 0;font-size:12.5px;color:var(--phu)}
+footer{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:14px 24px 16px;color:#fff;font-size:12.5px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+footer b{font-weight:600}
+footer .chu-thich{color:rgba(255,255,255,.88)}
+@media (max-width:520px){.the{padding:24px 20px 20px}h1{font-size:24px}footer{padding:12px 16px}}
+@media (prefers-reduced-motion:no-preference){.the{animation:hien .35s ease-out both}@keyframes hien{from{opacity:0;transform:translateY(8px)}}}
+</style></head><body>
+<div class="toan-canh" id="toan-canh" role="img" aria-label="Phối cảnh quy hoạch Khu đô thị mới Bình Quới – Thanh Đa"></div>
+<main class="khung">
+ <form class="the" id="form" novalidate>
+  <div class="dau"><span class="dau-logo"><!--LOGO--></span><div><small>UBND phường Bình Quới</small><h1>Trợ lý công văn</h1></div></div>
+  <label for="ten">Tên đăng nhập</label>
+  <div class="o"><input id="ten" name="ten" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></div>
+  <label for="mk">Mật khẩu</label>
+  <div class="o"><input id="mk" name="mk" type="password" autocomplete="current-password" required><button type="button" class="hien" id="hien" aria-controls="mk" aria-pressed="false">Hiện</button></div>
+  <p class="loi" id="loi" role="alert" aria-live="assertive"></p>
+  <button class="vao" id="vao" type="submit">Đăng nhập</button>
+  <p class="ghi">Đăng nhập giữ trong 12 giờ trên máy này. Văn bản và dữ liệu chỉ lưu trên máy, không gửi ra ngoài.</p>
+ </form>
+</main>
+<footer><span><b>__TAC_GIA__</b><br>Trợ lý công văn, phiên bản __PHIEN_BAN__</span><span class="chu-thich">Ảnh: phối cảnh quy hoạch Khu đô thị mới Bình Quới – Thanh Đa</span></footer>
+<script nonce="__KHOA__">
+const KHOA="__KHOA__",NEN="__NEN__",$=q=>document.querySelector(q);
+if(NEN)$("#toan-canh").style.backgroundImage=`url("${NEN}")`;
+$("#hien").onclick=()=>{const m=$("#mk"),an=m.type==="password";m.type=an?"text":"password";$("#hien").textContent=an?"Ẩn":"Hiện";$("#hien").setAttribute("aria-pressed",String(an));m.focus()};
+$("#form").onsubmit=async e=>{e.preventDefault();const ten=$("#ten").value.trim(),mk=$("#mk").value;
+ if(!ten){$("#loi").textContent="Nhập tên đăng nhập.";return $("#ten").focus()}
+ if(!mk){$("#loi").textContent="Nhập mật khẩu.";return $("#mk").focus()}
+ $("#vao").disabled=true;$("#vao").textContent="Đang đăng nhập…";$("#loi").textContent="";
+ try{const r=await fetch("/api/dang-nhap",{method:"POST",headers:{"X-Khoa":KHOA},body:JSON.stringify({ten,mat_khau:mk})});
+  if(r.ok){location.reload();return}
+  let l="Không đăng nhập được.";try{l=(await r.json()).loi||l}catch{}
+  if(r.status===403){location.reload();return}
+  $("#loi").textContent=l;$("#mk").select()}
+ catch{$("#loi").textContent="Không kết nối được với công cụ. Bấm lối tắt Trợ lý công văn trên màn hình nền rồi thử lại."}
+ finally{$("#vao").disabled=false;$("#vao").textContent="Đăng nhập"}};
+</script></body></html>

@@ -1,6 +1,29 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.7.1
+Cập nhật: 19/12/2026, phiên bản 1.8.0
+
+Phát triển bởi Lê Duy Khánh, Phòng HCTH Ban QLDA ĐTXD phường Bình Quới.
+
+## Bản 1.8.0 (19/12/2026): đăng nhập, Tesseract đi kèm, độ chính xác đề xuất, phân biệt bị trả lại
+
+- **Đăng nhập phần mềm.** Mở công cụ là gặp màn đăng nhập (nền là phối cảnh quy hoạch Khu đô thị mới Bình Quới – Thanh Đa). Tài khoản mặc định `admin`, mật khẩu mặc định do Chánh Văn phòng chọn (giống nhau trên mọi máy cài bản này, nên đổi ngay sau lần đăng nhập đầu).
+  - Đổi mật khẩu, đăng xuất: mục **Đơn vị và cài đặt → Tài khoản đăng nhập**, hoặc nút **Đăng xuất** ở góc trái dưới. Mật khẩu mới cần ít nhất 8 ký tự, có cả chữ và số.
+  - Đăng nhập giữ 12 giờ; cập nhật phần mềm, khởi động lại không phải đăng nhập lại. Nhập sai 5 lần liền thì khóa 30 giây, sai tiếp khóa lâu hơn (tối đa 15 phút).
+  - Mật khẩu lưu dạng băm (PBKDF2-SHA256 có muối) trong `du_lieu/cau_hinh/tai_khoan.json`; mã nguồn không chứa mật khẩu. **Quên mật khẩu:** tắt công cụ, xóa tệp `tai_khoan.json` đó, bật lại là quay về mật khẩu mặc định.
+  - Đăng nhập chỉ bảo vệ giao diện công cụ. Cửa sổ Chrome có phiên QLVB đã đăng nhập vẫn mở được bởi người ngồi ở máy, nên vẫn cần khóa màn hình Windows khi rời chỗ.
+- **Tesseract đi kèm bộ cài.** Bộ cài 1.8.0 có sẵn bộ nhận chữ Tesseract (29 MB, giấy phép Apache 2.0, gói tiếng Việt và tiếng Anh), không cần cài riêng. Máy chỉ cập nhật qua nút **Kiểm tra cập nhật** thì vẫn dùng Tesseract đã cài sẵn trên máy (nếu có); muốn có bản đi kèm thì chạy bộ cài 1.8.0.
+- **Đọc bản scan tới 30 trang** (trước là 6), nhận chữ 2 trang cùng lúc. Văn bản dài hơn 30 trang scan thì phiếu ghi "Mới đọc 30/n trang".
+- **Độ chính xác đề xuất** (mục mới ở cột trái, và thẻ ở Trang chủ): so đơn vị chủ trì công cụ đề xuất với đơn vị bạn chọn khi duyệt. Có tỷ lệ đúng, đúng cả phối hợp, theo từng đơn vị được đề xuất (kèm đơn vị bạn thường đổi sang), theo tuần (8 tuần), theo mức tin cậy (Rõ, Cần xem lại, Chưa đủ căn cứ) và 20 lần đổi đơn vị gần nhất (bấm để mở phiếu).
+- **Phân biệt bị trả lại, thu hồi với đã chuyển.** Khi một văn bản rời danh sách chờ xử lý, công cụ đọc thêm hai mục của QLVB là **Văn bản đến trả lại** và **Văn bản đến đã xử lý** (tối đa 6 trang, 50 dòng một trang), so theo số ký hiệu và trích yếu:
+  - có trong **Trả lại**: văn bản sang nhóm **Bị trả lại, thu hồi**, không tính là đã chuyển;
+  - có trong **Đã xử lý**: phiếu ghi đã đối chiếu, xác nhận đã xử lý trên QLVB;
+  - công cụ tự chuyển và QLVB báo thành công: xác nhận ngay, không cần tra;
+  - không thấy ở đâu sau 3 lần lấy: nhóm **Chưa rõ đã chuyển** (có thể bị nơi gửi thu hồi, hoặc nằm ngoài 6 trang đầu của mục Đã xử lý); bạn kiểm tra trên QLVB;
+  - văn bản đã chuyển mà quay lại danh sách chờ xử lý: nhóm **Bị trả về, duyệt lại**, phiếu ghi quyết định trước đó.
+  - Excel ghi rõ từng trường hợp ở cột "Đã chuyển trên QLVB".
+- **Sửa lỗi số ký hiệu.** Danh sách QLVB có cột "Số đến" đứng trước "Số ký hiệu"; các bản trước lấy nhầm số đến làm số ký hiệu, nên giao diện và Excel hiện số đến, và quy tắc đề xuất theo ký hiệu nơi ban hành (ví dụ SNV là Sở Nội vụ) không chạy. Nay lấy đúng cột Số ký hiệu; văn bản cũ được sửa số ở lần lấy kế tiếp, không sinh văn bản trùng (đã thử trên QLVB thật: 57/57 văn bản cũ nhận đúng).
+- **Logo.** Mục **Đơn vị và cài đặt → Logo** cho chọn ảnh logo khác (PNG, JPG, WEBP); ảnh được chuẩn hóa thành ảnh vuông, lưu trên máy, cập nhật không đổi lại. Bản này vẫn dùng logo Ban QLDA vì chưa tìm được tệp logo chính thức của UBND phường (không có trên máy, ổ Z: hay trên mạng).
+- **Chân trang** ghi "Phát triển bởi Lê Duy Khánh – Phòng HCTH BQLDA.PBQ" ở cột trái và màn đăng nhập.
 
 ## Bản 1.7.1 (19/12/2026)
 
@@ -89,7 +112,8 @@ Bản cài bắt đầu với **dữ liệu trống**: 57 văn bản thử lấy
 - **Gắn người nhận QLVB theo tài khoản UBND phường** (mục Đơn vị và cài đặt) sau khi đăng nhập bằng tài khoản phường; tài khoản Ban chỉ thấy cá nhân trong Ban.
 - Ô **liên thông nội bộ** trong hộp chuyển: chưa làm, cần tài khoản phường để xem cấu trúc.
 - **Xác nhận nhiệm vụ 11 đơn vị**, nhất là 7 đầu mối đang dùng từ khóa đặt tạm.
-- **Tesseract** (đọc bản scan) không có trong bộ cài; máy nào cần thì cài riêng.
+- ~~Tesseract không có trong bộ cài~~: từ 1.8.0 đã đi kèm bộ cài.
+- Logo chính thức của UBND phường: khi có tệp, chọn ở **Đơn vị và cài đặt → Logo**.
 - Bật **xác thực hai lớp** cho tài khoản GitHub khanhbbtbt-coder: ai nắm tài khoản là phát hành được bản cập nhật cho mọi máy đã cài.
 - Hỏi người phụ trách CNTT phường trước khi cài trên máy cơ quan (Công văn 356 không cho cài phần mềm ngoài danh mục được duyệt).
 
@@ -109,11 +133,12 @@ Bấm lối tắt **Trợ lý công văn** ngoài màn hình nền. Công cụ:
 2. mở một cửa sổ Chrome riêng gồm thẻ QLVB và thẻ công cụ;
 3. cứ 10 phút (đổi được: 5 đến 60 phút) tự lấy danh sách văn bản chờ xử lý, và lấy ngay khi bạn bấm **Lấy văn bản mới**. Việc đọc diễn ra trên **một thẻ QLVB riêng của công cụ**; thẻ QLVB bạn đang làm việc không bị đụng tới;
 4. chấm đề xuất đơn vị chủ trì, phối hợp; văn bản mới hiện ngay ở mục Hàng chờ, kèm thông báo trên màn hình nếu bạn bấm **Bật thông báo**;
-5. đối chiếu với số trên menu QLVB. Khi đọc đủ, văn bản bạn đã duyệt mà không còn trong danh sách chờ xử lý được tự chuyển sang **Đã chuyển**; văn bản chưa duyệt mà biến mất được xếp vào **Xử lý trên QLVB, không qua công cụ**; văn bản bị trả lại quay về chờ duyệt.
+5. đọc nội dung văn bản mới (tóm tắt, việc cần làm, hạn), kể cả bản scan;
+6. đối chiếu với số trên menu QLVB. Khi đọc đủ, văn bản bạn đã duyệt mà không còn trong danh sách chờ xử lý sang **Đã chuyển**; văn bản chưa duyệt mà biến mất sang **Xử lý ngoài công cụ**; rồi tra mục **Trả lại** và **Đã xử lý** của QLVB để biết chắc (xem bản 1.8.0 ở trên). Văn bản quay lại danh sách chờ thì về chờ duyệt.
 
 Muốn công cụ tự bật khi đăng nhập Windows: mục **Đơn vị và cài đặt**, phần **Tự động và phiên bản**.
 
-Việc duy nhất bạn phải làm bằng tay: **đăng nhập QLVB** khi công cụ báo "QLVB đang chờ đăng nhập". Tài khoản, mật khẩu và mã xác nhận là của bạn, công cụ không nhập thay.
+Việc bạn phải làm bằng tay: **đăng nhập phần mềm** (mỗi 12 giờ) và **đăng nhập QLVB** khi công cụ báo "QLVB đang chờ đăng nhập". Tài khoản, mật khẩu và mã xác nhận QLVB là của bạn, công cụ không nhập thay.
 
 Mở công cụ là vào **Trang chủ** (bấm logo để quay lại bất cứ lúc nào). Màn hình **Hàng chờ** gồm: các nhóm văn bản ngay dưới mục Hàng chờ ở cột trái (chờ duyệt, khẩn, quá hạn, theo đơn vị đề xuất, đã quyết định), danh sách văn bản ở giữa (sắp xếp theo hạn, ngày nhận hoặc nơi gửi) và **Phiếu xử lý văn bản đến** bên phải. Trích yếu hiện bằng phông của văn bản hành chính để dễ đọc như bản giấy.
 
@@ -128,7 +153,7 @@ Sau khi duyệt: bấm **Chép ý kiến**, dán vào ô ý kiến khi chuyển 
 Ở văn bản đã duyệt, bấm **Điền sẵn trên QLVB**. Công cụ mở hộp **Chuyển xử lý** của văn bản đó ở thẻ **Điền sẵn** trong cửa sổ Chrome của công cụ, rồi:
 - chọn người nhận đã gắn với đơn vị chủ trì vào cột **xử lý chính**, các đơn vị phối hợp vào cột **phối hợp**;
 - ghi ý kiến chuyển (có hạn, nếu có) vào ô ý kiến;
-- **dừng lại**. Bạn xem lại và **tự bấm Chuyển**. Công cụ không bao giờ bấm Chuyển hay Lưu ý kiến.
+- **dừng lại**. Bạn xem lại và **tự bấm Chuyển**. Ở chế độ Điền sẵn, công cụ không bấm Chuyển hay Lưu ý kiến. Muốn công cụ bấm Chuyển luôn khi duyệt thì bật **Tự chuyển trên QLVB khi duyệt** (bản 1.7.0).
 
 Thiết lập một lần: lần đầu bấm Điền sẵn, công cụ đọc danh sách người nhận trong hộp chuyển của tài khoản đang dùng. Vào mục **Đơn vị và cài đặt**, ở mỗi đơn vị chọn **Người nhận trên QLVB** tương ứng rồi bấm **Lưu thay đổi**. Đơn vị chưa gắn thì lần đó bạn chọn tay.
 
@@ -136,7 +161,7 @@ Danh sách người nhận **phụ thuộc tài khoản QLVB**. Tài khoản Ban
 
 Chưa làm: chọn đơn vị qua ô **liên thông nội bộ** (ô tìm kiếm riêng trong hộp chuyển), vì tài khoản Ban không có dữ liệu ở đó để thử. Cần làm khi dùng tài khoản phường nếu các phòng của phường nằm ở mục này.
 
-Trên QLVB, công cụ chỉ điều hướng danh sách: bấm menu Văn bản đến, chọn số dòng mỗi trang, bấm số trang. Nó không mở, không chuyển, không sửa văn bản nào.
+Trên QLVB, công cụ: điều hướng danh sách (bấm menu Văn bản đến chờ xử lý, Văn bản đến trả lại, Văn bản đến đã xử lý, chọn số dòng mỗi trang, bấm số trang); mở xem văn bản mới để đọc tệp (từ 1.6.0); mở hộp chuyển khi Điền sẵn; bấm Chuyển chỉ khi bạn bật Tự chuyển và bấm Duyệt (từ 1.7.0). Nó không sửa, không xóa, không trả lại văn bản nào.
 
 ### Cập nhật phiên bản
 
@@ -179,19 +204,23 @@ Hiện đang thử bằng **tài khoản QLVB của Ban**, nhưng chấm theo đ
 
 - **Phần mềm, cấu hình mới trên máy cơ quan:** công cụ cần Python, gói Playwright, và mở Chrome có cổng gỡ lỗi (chỉ nghe trên máy này). Các thứ này nằm ngoài danh mục phần mềm được duyệt theo Công văn 356, nên cần ý kiến người phụ trách CNTT phường trước khi dùng chính thức.
 - **Cổng gỡ lỗi của Chrome (9222)** chỉ nghe trên máy này, nhưng bất kỳ chương trình nào đang chạy trên máy cũng điều khiển được cửa sổ Chrome đó, trong đó có phiên QLVB đã đăng nhập. Không cài phần mềm lạ lên máy chạy công cụ.
-- Văn bản bị trả lại hoặc thu hồi cũng "biến khỏi danh sách chờ"; công cụ không phân biệt được với đã chuyển. Văn bản tự đánh dấu đều ghi rõ "công cụ tự nhận biết", kể cả trong Excel.
+- Phân biệt bị trả lại với đã chuyển dựa vào mục **Trả lại** và **Đã xử lý** của QLVB, chỉ đọc 6 trang đầu (300 dòng) của mỗi mục. Văn bản bị thu hồi hẳn có thể không nằm ở mục nào; khi đó công cụ chỉ báo **Chưa rõ đã chuyển**, không kết luận.
 - **QLVB đổi giao diện** thì cách đọc có thể hỏng; công cụ sẽ báo "Không tìm thấy danh sách". Chạy `python ket_noi_qlvb.py --cau-truc` để xem nó còn nhận đúng cột không (lệnh này không in nội dung).
 - Danh sách QLVB **không có cột độ mật**, nên công cụ không tự loại được văn bản mật.
-- Danh sách chỉ có trích yếu. Muốn có việc cần làm và hạn trích từ nội dung, thả tệp công văn vào mục Nhập công văn.
-- Bản scan có thể đọc sai số, ngày, tên riêng; chỉ đọc 6 trang đầu.
+- Nội dung văn bản được đọc ở lần lấy sau khi văn bản xuất hiện (tối đa 15 văn bản hoặc 5 phút một lần); văn bản không có tệp xem được trên QLVB thì chỉ có trích yếu.
+- Bản scan có thể đọc sai số, ngày, tên riêng; đọc tối đa 30 trang scan đầu.
+- Mật khẩu mặc định giống nhau trên mọi máy cài bản 1.8.0: đổi ngay sau lần đầu đăng nhập. Ai xóa được tệp `tai_khoan.json` trên máy thì đặt lại được mật khẩu, nên đăng nhập chỉ chặn người ngồi vào máy đang mở sẵn, không thay cho mật khẩu Windows.
 - Dữ liệu trong `du_lieu` không mã hóa. Máy cần mật khẩu Windows và khóa màn hình khi rời chỗ.
 
 ## 6. Đã kiểm thử
 
 - Điền sẵn trên hộp chuyển thật (tài khoản Ban, văn bản đã duyệt, hàm gửi bị vô hiệu hóa trong lúc thử): đọc được 14 người nhận; chọn đúng 1 xử lý chính, 1 phối hợp, ghi đúng ý kiến; hàm gửi bị gọi 0 lần; thẻ thử đã đóng.
 - Khi kiểm thử, công cụ bị chặn không được lấy văn bản hay điền sẵn trên QLVB thật, kể cả khi cửa sổ Chrome thật đang mở.
-- 14 mục kiểm thử cập nhật trên bản sao chương trình và GitHub giả: tệp bị sửa, đường dẫn nguy hiểm, tệp lỗi cú pháp bị từ chối mà không đổi gì; cập nhật qua máy chủ tự khởi động lại lên đúng bản; quay lại; bản mới hỏng thì canh chừng tự khôi phục: đạt cả 14.
-- 38 mục kiểm thử máy chủ (công văn giả; điền sẵn bị chặn khi kiểm thử; gắn người nhận; tự lấy bằng trang giả; tự nhận biết đã chuyển, xử lý ngoài công cụ, bị trả lại; đọc thiếu thì không đối chiếu; danh sách trống; học theo nơi gửi; cài đặt; đổi hồ sơ): đạt cả 38.
+- (Bản 1.2.0) 14 mục kiểm thử cập nhật trên bản sao chương trình và GitHub giả: tệp bị sửa, đường dẫn nguy hiểm, tệp lỗi cú pháp bị từ chối mà không đổi gì; cập nhật qua máy chủ tự khởi động lại lên đúng bản; quay lại; bản mới hỏng thì canh chừng tự khôi phục: đạt cả 14.
+- Kiểm thử máy chủ bản 1.8.0 (công văn giả, trang QLVB giả): 77 mục, gồm đăng nhập (chặn khi chưa đăng nhập, sai mật khẩu, khóa sau 5 lần sai, phiên lưu dạng băm, đổi mật khẩu, đăng xuất), đối chiếu Trả lại, Đã xử lý, chưa rõ, bị trả về, sửa số ký hiệu không sinh trùng, thống kê độ chính xác, logo riêng, cùng các mục cũ (điền sẵn bị chặn khi kiểm thử, tự chuyển giả, tự lấy, học theo nơi gửi, cài đặt, đổi hồ sơ).
+- Kiểm thử đọc nội dung: 17 mục, gồm bản scan 9 trang đọc đủ, đúng thứ tự, không để lại ảnh tạm.
+- Kiểm thử cập nhật: 16 mục, gồm phiên đăng nhập còn sau khi tự cập nhật, khởi động lại.
+- QLVB thật, ngày 19/12/2026 (bản 1.8.0, chỉ in số lượng): đọc được mục Văn bản đến trả lại (trống với tài khoản Ban) và Văn bản đến đã xử lý (10 dòng); khóa nhận diện mới khớp 57/57 văn bản cũ; số ký hiệu đọc đúng dạng.
 - Trích yếu tự soạn: 30/30 cho hồ sơ phường, 16/16 cho hồ sơ Ban. Các bộ này do chính người viết quy tắc soạn, nên chưa phải tỷ lệ đúng trên công văn thật.
 - QLVB thật, ngày 19/12/2026: tự lấy đủ 57/57 văn bản qua 2 trang, lấy lại không trùng; bản mới tự mở thẻ riêng, tự vào menu Văn bản đến từ trang chủ, đọc 57/57 khớp số trên menu.
 - Lúc thăm dò hộp chuyển, Claude có thấy tên 13 viên chức trong danh sách người nhận của tài khoản Ban (bộ lọc che tên người không hoạt động như dự định). Không thấy nội dung công văn. Lúc thử, Claude chỉ xem tên cột và số lượng, không xem nội dung công văn.
