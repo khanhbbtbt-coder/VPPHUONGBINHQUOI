@@ -107,6 +107,17 @@ try:
         tam = os.path.join(T, "kt.lnk"); shutil.copy2(lnk, tam)  # WshShortcut không đọc được tên có dấu
         sc = win32com.client.Dispatch("WScript.Shell").CreateShortcut(tam)
         ok_lt = os.path.normcase(sc.TargetPath) == os.path.normcase(os.path.join(P, "TroLyPhanCongVan.exe")) and sc.WindowStyle == 7
+    tess = os.path.join(P, "tesseract", "tesseract.exe")
+    ok_ocr = False
+    if os.path.exists(tess):
+        from PIL import Image, ImageDraw, ImageFont
+        im = Image.new("L", (1400, 240), 255)
+        ImageDraw.Draw(im).text((40, 70), "PHƯỜNG BÌNH QUỚI đề nghị báo cáo", font=ImageFont.truetype(r"C:\Windows\Fonts\times.ttf", 44), fill=0)
+        im.save(os.path.join(T, "ocr.png"))
+        r_ = subprocess.run([tess, os.path.join(T, "ocr.png"), "-", "-l", "vie"], capture_output=True, timeout=60,
+                            env={"SystemRoot": os.environ["SystemRoot"], "PATH": r"C:\Windows\System32", "TESSDATA_PREFIX": os.path.join(P, "tesseract", "tessdata")})
+        ok_ocr = r_.returncode == 0 and "BÌNH QUỚI" in r_.stdout.decode("utf-8", "ignore")
+    kt("Tesseract đi kèm chạy độc lập, nhận đúng chữ tiếng Việt", ok_ocr)
     kt("bộ cài tạo được lối tắt (tên có dấu), trỏ đúng tệp .exe", ok_lt)
     import winreg
     try:
