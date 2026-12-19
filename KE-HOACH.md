@@ -1,6 +1,11 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.7.0
+Cập nhật: 19/12/2026, phiên bản 1.7.1
+
+## Bản 1.7.1 (19/12/2026)
+
+- Sửa bước tự chuyển: nút Chuyển thật trong hộp chuyển của QLVB là `#btnActionChuyenXuLy`, nhãn "Chuyển", gọi `chuyentiepClick('0')`. Ở bản 1.7.0 công cụ không nhận ra nút này nên luôn dừng an toàn, chưa chuyển văn bản nào.
+- Đã thử trên QLVB thật ở chế độ chặn gửi (mọi yêu cầu mạng bị chặn ngay trước khi bấm): chọn đúng 1 xử lý chính, 1 phối hợp, ý kiến khớp, bấm đúng nút Chuyển, đúng 1 yêu cầu gửi bị chặn; không văn bản nào được chuyển.
 
 ## Bản 1.7.0 (19/12/2026): chuông, bản tin đầu ngày, tự chuyển trên QLVB
 
@@ -12,7 +17,7 @@ Cập nhật: 19/12/2026, phiên bản 1.7.0
   - Đơn vị chưa gắn **Người nhận trên QLVB** thì không chuyển, phiếu báo rõ đơn vị nào thiếu.
   - Văn bản đã duyệt mà chưa chuyển có nút **Chuyển trên QLVB** để chuyển bằng một lần bấm.
   - Chuyển rồi thì công cụ không thu hồi được; muốn thu hồi phải làm trên QLVB.
-  - Chưa thử thật bước bấm Chuyển trên QLVB: phần hàng chờ, kiểm tra và đọc kết quả đã kiểm thử với QLVB giả. Lần đầu bật, nên duyệt một văn bản và nhìn thẻ Điền sẵn để xác nhận.
+  - Bước bấm Chuyển đã thử trên QLVB thật ở chế độ chặn gửi (bản 1.7.1). Lần chuyển thật đầu tiên là của bạn: nên duyệt một văn bản và xem kết quả trên QLVB.
 
 ## Bản 1.6.0 (19/12/2026): tự đọc nội dung văn bản
 

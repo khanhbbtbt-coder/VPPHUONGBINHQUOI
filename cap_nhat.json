@@ -1,10 +1,10 @@
 {
- "phien_ban": "1.7.0",
+ "phien_ban": "1.7.1",
  "ngay": "19/12/2026",
- "ghi_chu": "Nút chuông báo văn bản mới, bản tin đầu ngày (gấp, sắp đến hạn, cần đôn đốc), tự chuyển trên QLVB khi duyệt (bật trong cài đặt)",
+ "ghi_chu": "Sửa bước tự chuyển: nhận đúng nút Chuyển của QLVB (đã thử trên QLVB thật ở chế độ chặn gửi)",
  "ban_cai_toi_thieu": "",
  "tep": {
-  "KE-HOACH.md": "e26410e2fe24b1558675ec38ef756cf42227c7fb224b6d50bb693453a971307d",
+  "KE-HOACH.md": "c21c4e54b60261db92bae954e758875ab753146992e19dd2fa745b6bdfeb8f3d",
   "Khoi-dong.bat": "1a3d2b3c6ae646a426209b451fc53aa0b6a722bb7fb2a1fc67e87873a7637b7f",
   "README.md": "2a81b8a434f98825f327663f6a76cce0d101b8f6667f53a74b94c5d8093cf641",
   "cap_nhat.py": "e02aba66067875b664bd8c267ca1b45a3cd2250df2512bd5c55fcf91ea8150f7",
@@ -14,9 +14,9 @@
   "cau_hinh/thiet_lap.json": "38b57e142c8caed3ced83c2b7dd0b6f071135ec31eecaf1e708e5a05e6a9a582",
   "chay.py": "529b09e0ee4d62971cf5e70fee71fc5370cd58fda3d58c39ef4a780db2722404",
   "giao_dien.html": "cee8ebe361dc8b87a7951346f4bf20c1e4f1b72fdfc52cf3de8f9a06cb2e3b3c",
-  "ket_noi_qlvb.py": "03b5b39eb53638037b882eb4a5bde4c906b48ff8798963d07d5deb7bb676a59f",
+  "ket_noi_qlvb.py": "3bbb9e1da732abdbf7f809c930076a369830fb2fda459d8cce9ea91033f28687",
   "may_chu.py": "545ae173be5e8c983fc768e33f76fcbd71b44ae35357c25584497882deaa7df9",
-  "phien_ban.py": "aad95015502b7b6e1b35d1bc0667e84e41bfccca411dad93680aff209847615b",
+  "phien_ban.py": "af2d13bf7800b9b49f5905fe6bf1d701bd9cf07e9c8d28bbefe5a29ee6f35621",
   "requirements.txt": "713237be2aa93be598a36a8189fa0a8fc5a7a881e3364ded7ab91c48450adc59",
   "xu_ly.py": "50e5d902dd83eaf8319cbcc2a1c59436ec349623da0e13d3fa94e859b67e1e0c"
  }

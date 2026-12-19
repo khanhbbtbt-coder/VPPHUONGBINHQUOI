@@ -348,15 +348,16 @@ def doc_tu_chrome():
 TEN_DIEN = "tlcv-dien"  # thẻ riêng để điền sẵn; lần tự lấy định kỳ không đụng vào thẻ này
 HOP = "#dsChuyenTiepModal"
 NHOM_CHON = {"chu_tri": "rdo_chuyentiep", "phoi_hop": "chk_chuyentiep_ph", "xem": "chk_chuyentiep"}
-NUT_CAM = ("btnActionChuyenXuLy", "btnActionChuyenHangLoat", "btnLuuYKien")  # công cụ không bao giờ bấm các nút này
-# Từ 1.7.0, khi người dùng BẬT "Tự chuyển trên QLVB khi duyệt" và bấm Duyệt, công cụ bấm đúng một nút Chuyển trong hộp chuyển
-# (nút gọi chuyentiepClick(0)), chỉ sau khi đã kiểm tra người nhận và ý kiến khớp quyết định. Không bao giờ bấm các nút khác.
+NUT_CAM = ("btnActionChuyenXuLy", "btnActionChuyenHangLoat", "btnLuuYKien")  # khi tìm nút "Chuyển xử lý" mở hộp chuyển: loại các nút này
+# Từ 1.7.0, khi người dùng BẬT "Tự chuyển trên QLVB khi duyệt" và bấm Duyệt, công cụ bấm đúng một nút: #btnActionChuyenXuLy
+# nhãn "Chuyển" trong hộp chuyển (gọi chuyentiepClick('0')), chỉ sau khi đã kiểm tra người nhận và ý kiến khớp quyết định.
+# Không bao giờ bấm "Chuyển đồng thời" (btnActionChuyenHangLoat), "Lưu ý kiến" (btnLuuYKien) hay nút nào khác.
 NUT_GUI_JS = r"""(hop) => { const md = document.querySelector(hop); if (!md) return [];
-  return [...md.querySelectorAll('button, a, input[type=button]')].filter(b => (b.offsetWidth || b.offsetHeight)
-    && /^\s*chuyentiepClick\(\s*0?\s*\)\s*;?\s*$/.test(b.getAttribute('onclick') || '')).map((b, i) => i); }"""
+  return [...md.querySelectorAll('#btnActionChuyenXuLy')].filter(b => (b.offsetWidth || b.offsetHeight) && (b.textContent || '').trim() === 'Chuyển'
+    && /^\s*chuyentiepClick\(\s*['"]?0['"]?\s*\)\s*;?\s*$/.test(b.getAttribute('onclick') || '')).map((b, i) => i); }"""
 BAM_GUI_JS = r"""(hop) => { const md = document.querySelector(hop);
-  const b = [...md.querySelectorAll('button, a, input[type=button]')].filter(b => (b.offsetWidth || b.offsetHeight)
-    && /^\s*chuyentiepClick\(\s*0?\s*\)\s*;?\s*$/.test(b.getAttribute('onclick') || ''));
+  const b = [...md.querySelectorAll('#btnActionChuyenXuLy')].filter(b => (b.offsetWidth || b.offsetHeight) && (b.textContent || '').trim() === 'Chuyển'
+    && /^\s*chuyentiepClick\(\s*['"]?0['"]?\s*\)\s*;?\s*$/.test(b.getAttribute('onclick') || ''));
   if (b.length !== 1) return false; b[0].click(); return true; }"""
 NGHE_KQ_JS = r"""() => { window.__tlcv_kq = null; window.__tlcv_toast = [];
   if (window.cb_chuyentiepVanBan && !window.cb_chuyentiepVanBan.__tlcv) { const g = window.cb_chuyentiepVanBan;
