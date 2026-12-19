@@ -74,7 +74,7 @@ def main():
     if git("tag", "-l", f"v{a.phien_ban}"):
         sys.exit(f"Nhãn v{a.phien_ban} đã có.")
     if not a.bo_kiem_thu:
-        for t in ("kiem_thu/thu_phan.py", "kiem_thu/thu_may_chu.py", "kiem_thu/thu_cap_nhat.py"):
+        for t in ("kiem_thu/thu_phan.py", "kiem_thu/thu_may_chu.py", "kiem_thu/thu_cap_nhat.py", "kiem_thu/thu_noi_dung.py"):
             print("Kiểm thử", t, "...")
             r = subprocess.run([sys.executable, t], cwd=GOC, capture_output=True, text=True, encoding="utf-8",
                                env={**os.environ, "PYTHONUTF8": "1"})

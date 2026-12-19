@@ -214,6 +214,41 @@ def viec_can_lam(cau, toi_da=4):
     return [c if len(c) <= 320 else c[:320].rsplit(" ", 1)[0] + "…" for _, _, c in chon]
 
 
+MO_DAU = re.compile(r"^\s*(Căn cứ|Thực hiện|Theo|Triển khai|Thi hành|Nhằm|Để)\b", re.I)
+RAC = re.compile(r"^\s*(Kính gửi|Trân trọng|Nơi nhận|Lưu\s*:|TM\.|KT\.|CHỦ TỊCH|GIÁM ĐỐC|Ký bởi|Thời gian ký)", re.I)
+
+
+def tom_tat(cau, toi_da=3, dai=650):
+    """Tóm tắt trích đoạn (không dùng AI): chọn tối đa 3 câu nói văn bản yêu cầu gì, ai làm, khi nào.
+    Câu mở đầu bằng 'Thực hiện Công văn... ,' hoặc 'Căn cứ... ,' được cắt bỏ phần dẫn, giữ phần yêu cầu phía sau."""
+    ung = []
+    for i, c in enumerate(cau):
+        if RAC.match(c) or len(c) < 30:
+            continue
+        m = LENH.search(c)
+        if MO_DAU.match(c):
+            if not m:
+                continue  # câu dẫn căn cứ thuần túy
+            cat = c.rfind(", ", 0, m.start())
+            if cat > 0:
+                c = c[cat + 2:]
+                c = c[0].upper() + c[1:]
+        n = 2 * len(LENH.findall(c)) + (2 if HAN.search(c) else 0) + (2 if re.search(r"Thời gian|Địa điểm|lúc \d", c) else 0)
+        n += 2 if i < 3 else (1 if i < 6 else 0)
+        if re.search(r"thực hiện\s*(một số|các)?\s*nội dung\s*(sau)?\s*:?\s*$", c, re.I):
+            n -= 1
+        if n > 1:
+            ung.append((n, -i, c if len(c) <= 300 else c[:300].rsplit(" ", 1)[0] + "…"))
+    chon = sorted(sorted(ung, reverse=True)[:toi_da], key=lambda x: -x[1])
+    ra, tong = [], 0
+    for _, _, c in chon:
+        if tong + len(c) > dai and ra:
+            break
+        ra.append(c)
+        tong += len(c)
+    return " ".join(ra)
+
+
 def kiem_tra_mat(chu):
     """Nhận dấu mật đứng riêng một dòng ở trang đầu; văn bản chỉ NHẮC tới bí mật nhà nước thì không tính."""
     return any(re.fullmatch(r"\W*(TUYỆT\s+MẬT|TỐI\s+MẬT|MẬT)\W*", d.strip()) for d in chu.split("\n")[:60])
@@ -247,7 +282,8 @@ def phan_tich(chu, scan=False):
     if han and thieu_nam:
         canh_bao.append("Hạn không ghi năm, công cụ lấy theo năm của văn bản.")
     return dict(so=so, ky_hieu=ky_hieu, ngay=ngay, co_quan=_co_quan(dong), trich_yeu=trich_yeu, han=han, han_khac=han_khac,
-                cau_han=cau_han[:400], khan=khan.group(1) if khan else "", viec=hop + viec_can_lam(cau), canh_bao=canh_bao)
+                cau_han=cau_han[:400], khan=khan.group(1) if khan else "", viec=hop + viec_can_lam(cau), canh_bao=canh_bao,
+                tom_tat=tom_tat(cau))
 
 
 # ---------- Đề xuất đơn vị ----------
@@ -303,8 +339,9 @@ def tien_le_noi_gui(co_quan, lich_su):
     return (ma, dem[ma], n) if dem[ma] * 4 >= n * 3 else None
 
 
-def de_xuat(trich_yeu, than, ky_hieu, don_vi, lich_su=(), don_thu=False, co_quan=""):
-    ty, th = bo_dau(trich_yeu), bo_dau(than)[:12000]
+def de_xuat(trich_yeu, than, ky_hieu, don_vi, lich_su=(), don_thu=False, co_quan="", trong_tam=""):
+    """trong_tam: tóm tắt và việc cần làm trích từ nội dung; từ khóa ở đây cho gần bằng điểm từ khóa trong trích yếu."""
+    ty, th, tm = bo_dau(trich_yeu), bo_dau(than)[:12000], bo_dau(trong_tam)
     phan_kh = set(re.split(r"[-/]", ky_hieu.upper())) if ky_hieu else set()
     bang = []
     for dv in don_vi:
@@ -314,11 +351,13 @@ def de_xuat(trich_yeu, than, ky_hieu, don_vi, lich_su=(), don_thu=False, co_quan
             trong_ty = [t for t in tk if _co(t, ty)]
             # bỏ từ khóa nằm gọn trong từ khóa dài hơn, tránh đếm hai lần
             trong_ty = [t for t in trong_ty if not any(t != k and t in k for k in trong_ty)]
-            trong_th = [t for t in tk if t not in trong_ty and _co(t, th)]
-            d = sum(3 + 0.5 * (len(t.split()) - 1) for t in trong_ty) + min(2.0, 0.5 * len(trong_th))
+            trong_tm = [t for t in tk if t not in trong_ty and _co(t, tm)]
+            trong_tm = [t for t in trong_tm if not any(t != k and t in k for k in trong_tm)]
+            trong_th = [t for t in tk if t not in trong_ty and t not in trong_tm and _co(t, th)]
+            d = sum(3 + 0.5 * (len(t.split()) - 1) for t in trong_ty) + min(4.0, 2.0 * len(trong_tm)) + min(2.0, 0.5 * len(trong_th))
             if d:
                 diem += d
-                ly_do.append(dict(linh_vuc=lv["ten"], trich_yeu=[tk[t] for t in trong_ty], noi_dung=[tk[t] for t in trong_th][:5]))
+                ly_do.append(dict(linh_vuc=lv["ten"], trich_yeu=[tk[t] for t in trong_ty], tom_tat=[tk[t] for t in trong_tm][:5], noi_dung=[tk[t] for t in trong_th][:5]))
         kh = [k for k in dv["ky_hieu"] if k.upper() in phan_kh]
         if kh:
             diem += 2

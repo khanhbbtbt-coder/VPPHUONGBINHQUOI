@@ -1,6 +1,14 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.5.0
+Cập nhật: 19/12/2026, phiên bản 1.6.0
+
+## Bản 1.6.0 (19/12/2026): tự đọc nội dung văn bản
+
+- Sau mỗi lần lấy danh sách, công cụ **tự mở từng văn bản mới trên thẻ đọc riêng của QLVB, lấy tệp PDF đang hiện trong khung xem và đọc nội dung ngay trên máy** (bản scan thì nhận chữ bằng Tesseract). Mỗi lần đọc tối đa 15 văn bản hoặc 5 phút, văn bản chờ duyệt và mới nhất trước; phần còn lại đọc ở lần lấy sau. Thử thật trên QLVB: 3/3 văn bản, khoảng 14 giây một văn bản (bản scan 8 trang lâu nhất).
+- Mỗi văn bản có **Tóm tắt nội dung** (2 đến 3 câu nói văn bản yêu cầu gì, ai làm, khi nào), hiện ngay dưới trích yếu trong danh sách và trên phiếu xử lý; **việc cần làm**, **câu nêu hạn**, hạn lấy từ nội dung khi danh sách QLVB không ghi hạn; ô tìm kiếm tìm được cả trong tóm tắt.
+- **Đề xuất đơn vị dùng nội dung**: từ khóa nằm trong tóm tắt và việc cần làm được tính gần bằng từ khóa trong trích yếu.
+- Tóm tắt là trích câu từ văn bản theo quy tắc, không dùng AI; nội dung và tệp chỉ lưu trên máy. Văn bản có dấu mật: không lưu tệp, không lưu nội dung.
+- Lưu ý: công cụ mở chi tiết văn bản như khi bạn bấm xem, nên QLVB có thể ghi nhận văn bản đã được xem. Công cụ không bấm Chuyển, Lưu ý kiến hay nút nào khác.
 
 ## Bản 1.5.0 (19/12/2026)
 

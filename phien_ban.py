@@ -1,1 +1,1 @@
-PHIEN_BAN = "1.5.0"
+PHIEN_BAN = "1.6.0"

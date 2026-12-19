@@ -475,6 +475,99 @@ def dien_san(bam, bam_ham, chu_tri="", phoi_hop=(), xem=(), y_kien="", chan=Fals
     return dict(nguoi_nhan=nguoi_nhan, da_chon=da_chon, khong_thay=khong_thay, bi_chan=bi_chan)
 
 
+O_CHI_TIET_JS = """(i) => { const b = document.querySelector('table#dt_basic'); const h = b.tHead.rows[b.tHead.rows.length-1];
+    return [...b.tBodies].flatMap(t => [...t.rows]).filter(r => r !== h && r.cells.length > 3)[i].cells[2]; }"""
+LAY_PDF_JS = r"""async () => { const A = window.PDFViewerApplication; if (!A) return {loi: 'khong_xem'};
+  for (let i = 0; i < 120 && !A.pdfDocument; i++) await new Promise(r => setTimeout(r, 250));
+  if (!A.pdfDocument) return {loi: 'khong_tai'};
+  const d = await A.pdfDocument.getData(); if (d.length > 40e6) return {loi: 'qua_lon'};
+  let s = ''; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode.apply(null, d.subarray(i, i + 0x8000));
+  return {b64: btoa(s)}; }"""
+
+
+def _khung_xem(pg):
+    for f in pg.frames:
+        if "viewer.jsp" in (f.url or ""):
+            return f
+    return None
+
+
+def lay_noi_dung(can, bam_ham, moi_tep, giay=300):
+    """Lấy tệp văn bản chính (PDF đang hiện trong khung xem của QLVB) của các văn bản có mã băm trong `can`,
+    trên thẻ đọc riêng của công cụ. Chỉ bấm ô mở chi tiết văn bản, như khi bạn bấm xem; không bấm Chuyển, Lưu ý kiến,
+    Trả lại hay nút nào khác. Mỗi văn bản lấy xong gọi moi_tep(bam, du_lieu_pdf hoặc None, ly_do). Trả về số văn bản đã thử."""
+    import base64
+    import time
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise LoiKetNoi("thieu_playwright", "Máy chưa cài Playwright.")
+    het, con, da = time.time() + giay, set(can), 0
+    with sync_playwright() as p:
+        try:
+            tr = p.chromium.connect_over_cdp(CDP, timeout=8000)
+        except Exception:
+            raise LoiKetNoi("chua_mo_chrome", "Cửa sổ Chrome của công cụ đang đóng.")
+        pg, moi = _the_ten(tr, TEN_THE)
+        if moi or not _co_bang(pg):
+            mo_danh_sach_moi(pg, TEN_THE)
+        trang = 1
+        while con and time.time() < het:
+            kq = pg.evaluate(DOC_QLVB_JS)
+            if not kq:
+                break
+            _, dong = thanh_dong(kq["td"], kq["dong"])
+            for i, d in enumerate(dong):
+                b = bam_ham(d)
+                if b not in con or time.time() > het:
+                    continue
+                con.discard(b)
+                da += 1
+                f0 = _khung_xem(pg)
+                url0 = f0.url if f0 else None
+                bam_duoc = False
+                for _ in range(4):  # bảng có thể đang vẽ lại: lấy lại ô rồi bấm
+                    try:
+                        o = pg.evaluate_handle(O_CHI_TIET_JS, i).as_element()
+                        o.scroll_into_view_if_needed(timeout=5000)
+                        o.click(timeout=5000)
+                        bam_duoc = True
+                        break
+                    except Exception:
+                        pg.wait_for_timeout(800)
+                if not bam_duoc:
+                    moi_tep(b, None, "khong_mo")
+                    continue
+                f = None
+                for _ in range(60):  # chờ khung xem tải tệp của văn bản này (tối đa 15 giây)
+                    x = _khung_xem(pg)
+                    if x and x.url != url0:
+                        f = x
+                        break
+                    pg.wait_for_timeout(250)
+                if not f:
+                    moi_tep(b, None, "khong_tep")
+                    continue
+                try:
+                    r = f.evaluate(LAY_PDF_JS)
+                except Exception:
+                    r = {"loi": "khong_tai"}
+                moi_tep(b, base64.b64decode(r["b64"]) if r.get("b64") else None, r.get("loi", ""))
+            trang += 1
+            if not con or trang > min(kq.get("trang_cuoi", 1), 40):
+                break
+            nut = [a for a in pg.query_selector_all("ul.pagination a") if (a.text_content() or "").strip() == str(trang)]
+            if not nut:
+                break
+            nut[0].click()
+            _cho(pg, pg.main_frame, kq)
+        if trang > 1:  # để lại danh sách ở trang 1
+            nut = [a for a in pg.query_selector_all("ul.pagination a") if (a.text_content() or "").strip() == "1"]
+            if nut:
+                nut[0].click()
+    return da
+
+
 def dong_the_dien():
     """Đóng thẻ điền sẵn (dùng sau khi kiểm thử ở chế độ chặn gửi)."""
     from playwright.sync_api import sync_playwright

@@ -176,6 +176,9 @@ h1{font-family:var(--f-vb);font-weight:700;font-size:23px;line-height:1.2;margin
 .the-han{font-size:12px;font-weight:600;border-radius:3px;padding:0 6px;background:var(--son-nhat);color:var(--son)}
 .o-ty .vb{font-size:15.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .o-ty .nho{display:flex;gap:14px;margin-top:4px;flex-wrap:wrap}
+.o-ty .tom{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.4;color:var(--chu-2);margin-top:4px}
+.tom-phieu{font-family:var(--f-vb);font-size:15.5px;line-height:1.5;margin:0}
+.cho-doc{font-size:12.5px;color:var(--phu);display:flex;gap:6px;align-items:center}
 .o-dx{font-size:12.5px;padding-left:10px}
 .o-dx b{display:block;font-weight:600;font-size:13px}
 .muc{display:inline-flex;align-items:center;gap:4px;font-size:12px}
@@ -382,7 +385,7 @@ $("#nut-tat").onclick=tatCongCu;
 let lanKeo=-1,choTai=false,loaiTruoc="",K={};
 const coTB=()=>"Notification" in window&&Notification.permission==="granted";
 function thongBao(tieu,than){if(coTB())try{new Notification(tieu,{body:than,tag:"tlcv",renotify:true})}catch{}}
-const ttKeo=k=>k.dang_chay?"Đang lấy từ QLVB…":k.lan?`${k.luc}: ${k.thong_diep}`:`Tự lấy mỗi ${k.chu_ky_phut} phút`;
+const ttKeo=k=>k.dang_chay?(k.tien_do||"Đang lấy từ QLVB…"):k.lan?`${k.luc}: ${k.thong_diep}`:`Tự lấy mỗi ${k.chu_ky_phut} phút`;
 const lopKeo=k=>k.dang_chay?" chay":k.loai&&k.loai!=="ok"?" loi":"";
 function nutKeo(lop){const k=K;return h("button",{class:lop||"",disabled:!!k.dang_chay,onclick:keoNgay},ic("lam_moi"),k.dang_chay?"Đang lấy":k.loai==="chua_mo_chrome"?"Mở lại cửa sổ QLVB":"Lấy văn bản mới")}
 function veKeo(k){K=k;const d=$("#dong-bo");$("#keo").replaceWith(Object.assign(nutKeo(),{id:"keo",hidden:!S.tu_dong}));
@@ -427,7 +430,7 @@ const loc={cho:c=>c.trang_thai==="cho",gap,qua_han:quaHan,hom_nay:c=>c.qd&&(c.qd
  don_doc:c=>c.trang_thai==="xong"&&han(c)&&ngay_con(han(c))<=3&&ngay_con(han(c))>=-30};
 const trongNhom=(c,k=nhom)=>loc[k]?loc[k](c):c.trang_thai==="cho"&&c.dx.chu_tri===k;
 const dem=k=>S.ds.filter(c=>trongNhom(c,k)).length;
-function dsHien(){const t=bd(tim);const L=S.ds.filter(c=>trongNhom(c)&&(!t||bd([so(c),c.trich_yeu,c.co_quan].join(" ")).includes(t)));
+function dsHien(){const t=bd(tim);const L=S.ds.filter(c=>trongNhom(c)&&(!t||bd([so(c),c.trich_yeu,c.co_quan,c.tom_tat||""].join(" ")).includes(t)));
  const hh=c=>han(c)||"9999";
  return L.sort(sapXep==="moi"?(a,b)=>b.id-a.id:sapXep==="noi"?(a,b)=>bd(a.co_quan).localeCompare(bd(b.co_quan))||a.id-b.id:(a,b)=>(!!gap(b)-!!gap(a))||(hh(a)<hh(b)?-1:hh(a)>hh(b)?1:a.id-b.id))}
 const TEN_NHOM={cho:"Chờ duyệt",gap:"Khẩn hoặc sắp hết hạn",qua_han:"Quá hạn",hom_nay:"Duyệt hôm nay",xem:"Cần xem lại",thieu:"Chưa đủ căn cứ",duyet:"Chờ chuyển trên QLVB",xong:"Đã chuyển",ngoai:"Xử lý ngoài công cụ",don_doc:"Cần đôn đốc"};
@@ -446,7 +449,7 @@ function ve(){veRay();if(trangHien==="duyet"){veGiua();veCt()}else if(trangHien=
 const THU=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
 function veTheKeo(){const k=K;
  return h("section",{class:"the",id:"chu-keo"},h("h2",{},"Kết nối QLVB"),h("div",{class:"ruot"},
-  S.tu_dong?[h("div",{class:"trang-thai-qlvb"+lopKeo(k)},h("i"),h("div",{},h("p",{style:"margin:0"},k.lan||k.dang_chay?(k.dang_chay?"Đang lấy từ QLVB…":k.thong_diep):"Chưa lấy lần nào."),
+  S.tu_dong?[h("div",{class:"trang-thai-qlvb"+lopKeo(k)},h("i"),h("div",{},h("p",{style:"margin:0"},k.lan||k.dang_chay?(k.dang_chay?(k.tien_do||"Đang lấy từ QLVB…"):k.thong_diep):"Chưa lấy lần nào."),
      h("p",{class:"nho",style:"margin:4px 0 12px"},(k.luc?`Lần gần nhất lúc ${k.luc}. `:"")+(k.chu_ky_phut?`Tự lấy mỗi ${k.chu_ky_phut} phút.`:"")))),nutKeo("chinh")]
    :h("p",{class:"nho"},"Chế độ thử: không kết nối QLVB.")))}
 function veThePM(){return h("section",{class:"the phan-mem",id:"chu-pm"},h("h2",{},"Phần mềm"),h("div",{class:"ruot"},
@@ -473,7 +476,7 @@ function veChu(){const d=new Date(),cho=dem("cho"),g=dem("gap"),q=dem("qua_han")
   h("div",{class:"luoi-chu"},
    h("div",{style:"display:flex;flex-direction:column;gap:20px;min-width:0"},
     h("section",{class:"the viec-gap"},h("h2",{},"Cần xử lý trước",g>gapDs.length?h("a",{href:"#",class:"nho",onclick:e=>{e.preventDefault();diToi("gap")}},`Xem cả ${g} văn bản`):null),
-     gapDs.length?gapDs.map(c=>h("button",{onclick:()=>diToi("gap",c.id)},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||"Không đọc được trích yếu"),h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))
+     gapDs.length?gapDs.map(c=>h("button",{onclick:()=>diToi("gap",c.id)},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||"Không đọc được trích yếu"),c.tom_tat?h("span",{class:"tom"},c.tom_tat):null,h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))
       :h("div",{class:"trong"},h("p",{},"Không có văn bản khẩn hoặc sắp hết hạn."))),
     h("section",{class:"the"},h("h2",{},"Theo đơn vị",h("span",{class:"chu-giai"},h("span",{},h("i",{style:"background:var(--xanh)"}),"Chờ duyệt"),h("span",{},h("i",{style:"background:var(--xanh-2)"}),"Chờ chuyển"),h("span",{},h("i",{style:"background:var(--xanh-3)"}),"Đã chuyển"))),
      h("table",{class:"don-vi-bang"},h("thead",{},h("tr",{},h("th",{},"Đơn vị"),h("th",{},"Chờ duyệt"),h("th",{},"Chờ chuyển"),h("th",{},"Đã chuyển"),h("th",{},"Cần đôn đốc"),h("th",{class:"vach","aria-label":"Tỷ lệ"}))),
@@ -491,7 +494,7 @@ function oDx(c){if(c.trang_thai==="ngoai")return h("span",{class:"o-dx nho"},"Kh
  const muc=c.qd?h("span",{class:"muc da"},ic("dung"),c.trang_thai==="xong"?"Đã chuyển":"Đã duyệt"):c.dx.muc==="ro"?h("span",{class:"muc ro"},"Khớp rõ"):c.dx.muc==="xem"?h("span",{class:"muc xem"},"Cần xem lại"):h("span",{class:"muc thieu"},"Chưa đủ căn cứ");
  return h("span",{class:"o-dx"},m?h("b",{},dv(m).ngan):null,muc)}
 function veGiua(){const L=dsHien();if(!L.find(c=>c.id===chon))chon=L[0]?.id??null;
- const timO=h("input",{type:"search",id:"tim",placeholder:"Tìm số, trích yếu, nơi gửi",value:tim,"aria-label":"Tìm văn bản",oninput:e=>{tim=e.target.value;veGiua();veCt();const x=$("#tim");x.focus();x.setSelectionRange(99,99)}});
+ const timO=h("input",{type:"search",id:"tim",placeholder:"Tìm số, trích yếu, nội dung, nơi gửi",value:tim,"aria-label":"Tìm văn bản",oninput:e=>{tim=e.target.value;veGiua();veCt();const x=$("#tim");x.focus();x.setSelectionRange(99,99)}});
  const sx=h("select",{"aria-label":"Sắp xếp",onchange:e=>{sapXep=e.target.value;veGiua()}},h("option",{value:"han"},"Hạn gần nhất trước"),h("option",{value:"moi"},"Mới nhận trước"),h("option",{value:"noi"},"Theo nơi gửi"));sx.value=sapXep;
  const ro=L.filter(c=>c.trang_thai==="cho"&&c.dx.muc==="ro"&&!gap(c));
  const chonTat=h("input",{type:"checkbox","aria-label":"Chọn tất cả văn bản đang hiện",checked:L.length>0&&L.every(c=>daChon.has(c.id)),onchange:e=>{L.forEach(c=>e.target.checked?daChon.add(c.id):daChon.delete(c.id));veGiua()}});
@@ -503,7 +506,7 @@ function veGiua(){const L=dsHien();if(!L.find(c=>c.id===chon))chon=L[0]?.id??nul
   h("div",{class:"tieu-de-ds",role:"presentation"},h("span",{},chonTat),h("span",{},"Hạn"),h("span",{},"Trích yếu, số, nơi gửi"),h("span",{style:"padding-left:10px"},"Chủ trì")),
   h("div",{class:"ds",role:"listbox","aria-label":ten},...(L.length?L.map(c=>h("div",{class:"dong",role:"option","aria-selected":String(c.id===chon),"data-id":String(c.id)},
     h("label",{},h("input",{type:"checkbox",checked:daChon.has(c.id),"aria-label":"Chọn "+so(c),onchange:e=>{e.target.checked?daChon.add(c.id):daChon.delete(c.id);veGiua()}})),
-    h("button",{onclick:()=>{chon=c.id;veGiua();veCt()}},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||c.ten_tep||"Không đọc được trích yếu"),h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))):[veTrong()]))].filter(Boolean));
+    h("button",{onclick:()=>{chon=c.id;veGiua();veCt()}},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||c.ten_tep||"Không đọc được trích yếu"),c.tom_tat?h("span",{class:"tom"},c.tom_tat):null,h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))):[veTrong()]))].filter(Boolean));
  const ds=$(".ds");if(ds)ds.scrollTop=cuon;$('.dong[aria-selected=true]')?.scrollIntoView({block:"nearest"})}
 function veTrong(){if(!S.ds.length)return h("div",{class:"trong"},h("p",{},S.tu_dong?"Chưa có văn bản. Công cụ sẽ tự lấy từ QLVB trong lần kế tiếp.":"Chưa có văn bản."),h("button",{class:"chinh",onclick:()=>tab("nhap")},"Nhập văn bản"));
  return h("div",{class:"trong"},h("p",{},tim?"Không có văn bản khớp nội dung tìm.":"Không có văn bản ở nhóm này."))}
@@ -533,11 +536,11 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K2=$("#ct");if(!c){K2.replaceC
  const chonCt=m=>{x.chu_tri=m;x.phoi_hop=x.phoi_hop.filter(p=>p!==m);doi()};K2.chonCt=cho?chonCt:null;
  const H=han(c),n=H?ngay_con(H):null;
  const top=c.dx.bang.find(b=>b.ma===c.dx.chu_tri);
- const lyDo=top?top.ly_do.map(l=>l.linh_vuc+": "+[...l.trich_yeu,...l.noi_dung].slice(0,4).join(", ")).join("; "):"";
+ const lyDo=top?top.ly_do.map(l=>l.linh_vuc+": "+[...l.trich_yeu,...(l.tom_tat||[]),...l.noi_dung].slice(0,4).join(", ")).join("; "):"";
  const luu=dien=>bat(async()=>{if(!x.chu_tri)return bao("Chọn đơn vị chủ trì trước khi duyệt.");const L=dsHien(),i=L.findIndex(y=>y.id===c.id);await gui("/api/duyet",{ds:[x]});delete nhap_tam[c.id];
   if(dien){await tai();chon=c.id;veGiua();veCt();await dienSan(c.id)}else{chon=L[i+1]?.id??L[i-1]?.id??null;await tai()}});
  const doiTT=t=>bat(async()=>{await gui("/api/trang-thai",{ids:[c.id],trang_thai:t});delete nhap_tam[c.id];await tai()});
- const bang=c.dx.bang.map(b=>h("li",{},h("b",{},dv(b.ma).ten),` ${b.diem} điểm`,h("ul",{},b.ly_do.map(l=>h("li",{},l.linh_vuc+": "+[l.trich_yeu.join(", "),l.noi_dung.length?"trong nội dung có "+l.noi_dung.join(", "):""].filter(Boolean).join("; ")))),h("div",{class:"nho"},dv(b.ma).can_cu)));
+ const bang=c.dx.bang.map(b=>h("li",{},h("b",{},dv(b.ma).ten),` ${b.diem} điểm`,h("ul",{},b.ly_do.map(l=>h("li",{},l.linh_vuc+": "+[l.trich_yeu.join(", "),(l.tom_tat||[]).length?"trong tóm tắt có "+l.tom_tat.join(", "):"",l.noi_dung.length?"trong nội dung có "+l.noi_dung.join(", "):""].filter(Boolean).join("; ")))),h("div",{class:"nho"},dv(b.ma).can_cu)));
  const ngayQd=c.qd&&(c.qd.luc||"").slice(0,10);
  const than=[
   h("header",{class:"dau-phieu"},h("div",{class:"co-quan"},(S.cac_ho_so||{})[S.ho_so]||""),h("div",{class:"ten-phieu"},h("b",{},"Phiếu xử lý văn bản đến"),h("span",{class:"trang-thai "+c.trang_thai},c.trang_thai==="xong"||c.trang_thai==="duyet"?ic("dung"):null,TT[c.trang_thai]))),
@@ -547,6 +550,8 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K2=$("#ct");if(!c){K2.replaceC
    h("div",{},h("dt",{},"Nơi gửi"),h("dd",{},c.co_quan||"Không rõ")),
    h("div",{},h("dt",{},"Hạn xử lý"),h("dd",{class:conMo(c)&&n!=null&&n<=3?"qua-han":""},H?vn(H)+(conMo(c)&&n<0?`, quá ${-n} ngày`:conMo(c)&&n===0?", hôm nay":""):"Không có hạn",c.khan?h("span",{class:"khan",style:"margin-left:8px"},ic("co"),c.khan.charAt(0)+c.khan.slice(1).toLowerCase()):null))),
   h("p",{class:"ty-phieu"},c.trich_yeu||"Không đọc được trích yếu"),
+  c.tom_tat?h("div",{class:"khoi"},h("h3",{},"Tóm tắt nội dung"+(c.so_trang?`, văn bản ${c.so_trang} trang`:"")),h("p",{class:"tom-phieu"},c.tom_tat))
+   :c.nguon==="qlvb"&&!c.noi_dung&&conMo(c)?h("div",{class:"khoi"},h("p",{class:"cho-doc"},ic("dong_ho"),"Công cụ sẽ đọc nội dung văn bản này từ QLVB ở lần lấy kế tiếp.")):null,
   ...c.canh_bao.filter(t=>!t.startsWith("Chỉ có trích yếu")).map(t=>h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},t))),
   c.don_thu&&h("div",{class:"canh-bao do"},ic("chu_y"),h("span",{},"Có dấu hiệu là đơn thư của công dân. Xem bản gốc trước khi chuyển.")),
   c.trang_thai==="ngoai"&&h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},"Văn bản không còn trong danh sách chờ xử lý trên QLVB, có thể đã được xử lý trực tiếp trên QLVB. Nếu bị trả lại, công cụ tự đưa về chờ duyệt.")),

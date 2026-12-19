@@ -1,5 +1,6 @@
 """Máy chủ nội bộ của Trợ lý công văn. Chỉ nghe ở 127.0.0.1, không gọi ra mạng."""
 import hashlib
+import re
 import io
 import json
 import os
@@ -145,7 +146,8 @@ def lich_su(c):
 
 
 def tinh_dx(tt, than, dv, ls):
-    return xu_ly.de_xuat(tt["trich_yeu"], than, tt["ky_hieu"], dv, ls, tt["don_thu"], tt.get("co_quan", ""))
+    return xu_ly.de_xuat(tt["trich_yeu"], than, tt["ky_hieu"], dv, ls, tt["don_thu"], tt.get("co_quan", ""),
+                         " ".join([tt.get("tom_tat", "")] + list(tt.get("viec", []))) if than else "")
 
 
 def dong_ra(r):
@@ -208,6 +210,113 @@ def nhan_tep(ten, du_lieu):
             os.unlink(luu)
 
 
+LY_DO_DOC = dict(khong_tep="Văn bản không có tệp đính kèm xem được trên QLVB.", khong_tai="QLVB chưa tải được tệp của văn bản.",
+                 qua_lon="Tệp quá lớn (trên 40 MB), chưa đọc.", khong_xem="QLVB không mở khung xem tệp.", khong_mo="Không mở được chi tiết văn bản trên QLVB.",
+                 loi="Không mở được tệp, có thể tệp hỏng.")
+
+
+def can_doc_noi_dung(toi_da=15):
+    """Văn bản lấy từ QLVB, còn chờ duyệt hoặc chờ chuyển, chưa có nội dung (thử tối đa 3 lần). Chờ duyệt và mới nhất trước."""
+    c = csdl()
+    try:
+        r = c.execute("SELECT id, bam, tt FROM cv WHERE trang_thai IN ('cho','duyet') AND than='' "
+                      "ORDER BY trang_thai='cho' DESC, id DESC").fetchall()
+    finally:
+        c.close()
+    ra = []
+    for x in r:
+        tt = json.loads(x["tt"])
+        if tt.get("nguon") == "qlvb" and tt.get("noi_dung") not in ("da_doc", "mat", "khong_chu") and tt.get("lan_doc", 0) < 3:
+            ra.append((x["id"], x["bam"]))
+    return ra[:toi_da]
+
+
+def bo_sung_noi_dung(i, du_lieu, ly_do=""):
+    """Gắn nội dung đọc từ tệp PDF của văn bản (lấy trên QLVB) vào văn bản đã có: tóm tắt, việc cần làm, hạn, chấm lại đề xuất.
+    Tệp và nội dung chỉ lưu trên máy này. Văn bản có dấu mật: không giữ tệp, không giữ nội dung."""
+    with khoa_ghi:
+        c = csdl()
+        try:
+            r = c.execute("SELECT * FROM cv WHERE id=?", (i,)).fetchone()
+            if not r:
+                return
+            tt = json.loads(r["tt"])
+            tt["lan_doc"] = tt.get("lan_doc", 0) + 1
+            tt["canh_bao"] = [x for x in tt.get("canh_bao", []) if not x.startswith(("Chỉ có trích yếu", "Chưa đọc được nội dung"))]
+            than, tep, dx = "", r["tep"], r["dx"]
+            if du_lieu is None:
+                tt["noi_dung"] = ly_do or "khong_tep"
+                tt["canh_bao"].append("Chưa đọc được nội dung: " + LY_DO_DOC.get(tt["noi_dung"], "lỗi không rõ.") + (" Công cụ sẽ thử lại." if tt["lan_doc"] < 3 else ""))
+            else:
+                luu = os.path.join(thu_muc_tep(), r["bam"][:32] + ".pdf")
+                with open(luu, "wb") as f:
+                    f.write(du_lieu)
+                giu = False
+                try:
+                    d = xu_ly.doc_tep(luu)
+                    if xu_ly.kiem_tra_mat(d["chu"]):
+                        tt["noi_dung"] = "mat"
+                        tt["canh_bao"].append("Văn bản có dấu mật: công cụ không lưu tệp và nội dung. Xử lý theo quy định bảo vệ bí mật nhà nước.")
+                    elif len(xu_ly.gon(d["chu"])) < 40:
+                        tt["noi_dung"], giu, tep = "khong_chu", True, os.path.basename(luu)
+                        tt["canh_bao"].append("Bản scan nhưng máy chưa đọc được chữ (cần cài Tesseract OCR có gói tiếng Việt). Bấm Bản gốc để xem.")
+                    else:
+                        p = xu_ly.phan_tich(d["chu"], d["scan"])
+                        than, giu, tep = d["chu"], True, os.path.basename(luu)
+                        tt.update(noi_dung="da_doc", tom_tat=p["tom_tat"], viec=p["viec"], so_trang=d["so_trang"],
+                                  don_thu=xu_ly.la_don_thu(tt["trich_yeu"], d["chu"]))
+                        if p["han"]:
+                            if not tt.get("han"):
+                                tt["han"] = p["han"]
+                            elif iso_ngay(tt["han"]) != p["han"]:
+                                tt["han_khac"] = sorted(set(tt.get("han_khac", []) + [p["han"]]))
+                            tt["cau_han"] = p["cau_han"]
+                        tt["han_khac"] = sorted(set(tt.get("han_khac", []) + p["han_khac"]))[:5]
+                        if not tt.get("khan") and p["khan"]:
+                            tt["khan"] = p["khan"].upper()
+                        if d["scan"]:
+                            tt["canh_bao"].append("Nội dung đọc từ bản scan, chữ có thể nhận sai. Xem bản gốc khi cần.")
+                        if d["so_trang"] and d["da_doc"] < d["so_trang"]:
+                            tt["canh_bao"].append(f"Mới đọc {d['da_doc']}/{d['so_trang']} trang.")
+                        if r["trang_thai"] == "cho":
+                            dx = json.dumps(tinh_dx(tt, than, don_vi(), lich_su(c)), ensure_ascii=False)
+                except Exception:
+                    tt["noi_dung"] = "loi"
+                    tt["canh_bao"].append("Chưa đọc được nội dung: " + LY_DO_DOC["loi"])
+                finally:
+                    if not giu:
+                        os.unlink(luu)
+            c.execute("UPDATE cv SET tt=?, than=?, tep=?, dx=? WHERE id=?", (json.dumps(tt, ensure_ascii=False), than, tep, dx, i))
+            c.commit()
+        finally:
+            c.close()
+
+
+def iso_ngay(s):
+    m = re.search(r"(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d)", s or "")
+    return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}" if m else (s or "")[:10]
+
+
+def doc_noi_dung(toi_da=15, giay=300):
+    """Sau mỗi lần lấy danh sách: đọc nội dung các văn bản mới từ QLVB (gọi trong luồng lấy, đang giữ khoa_keo)."""
+    can = can_doc_noi_dung(toi_da)
+    if not can:
+        return 0
+    theo = {b: i for i, b in can}
+    dem = [0]
+
+    def moi_tep(bam, du_lieu, ly_do):
+        bo_sung_noi_dung(theo[bam], du_lieu, ly_do)
+        dem[0] += 1
+        KEO["tien_do"] = f"Đang đọc nội dung văn bản {dem[0]}/{len(can)}…"
+    KEO["tien_do"] = f"Đang đọc nội dung văn bản 0/{len(can)}…"
+    try:
+        ket_noi_qlvb.lay_noi_dung(set(theo), lambda d: bam_dong(chuan_dong(d)), moi_tep, giay=giay)
+    finally:
+        KEO["tien_do"] = ""
+    return dem[0]
+
+
 def chuan_dong(d):
     return {k: xu_ly.gon(str(d.get(k) or ""))[:1500] for k in ("so_ky_hieu", "trich_yeu", "co_quan", "ngay", "han", "do_mat", "do_khan")}
 
@@ -233,7 +342,7 @@ def nhan_bang(cac_dong, nguon="bang"):
         khan = g["do_khan"] if xu_ly.bo_dau(g["do_khan"]) in ("khan", "thuong khan", "hoa toc") else ""
         tt = dict(so=so.strip(), ky_hieu=kh.strip(), ngay=g["ngay"], co_quan=g["co_quan"], trich_yeu=g["trich_yeu"], han=g["han"],
                   han_khac=[], cau_han="Hạn lấy từ danh sách QLVB" if g["han"] else "", khan=khan.upper(), viec=[],
-                  canh_bao=["Chỉ có trích yếu từ danh sách. Thả thêm tệp văn bản để có việc cần làm và hạn."],
+                  canh_bao=["Chỉ có trích yếu từ danh sách. Công cụ sẽ tự đọc nội dung từ QLVB." if nguon == "qlvb" else "Chỉ có trích yếu từ danh sách. Thả thêm tệp văn bản để có việc cần làm và hạn."],
                   nguon=nguon, ten_tep="", so_trang=None, don_thu=xu_ly.la_don_thu(g["trich_yeu"], ""))
         r = them(tt, "", bam_dong(g))
         if "trung" in r and nguon == "qlvb":
@@ -363,7 +472,7 @@ def luu_don_vi(moi):
     tinh_lai()
 
 
-KEO = dict(dang_chay=False, lan=0, luc="", loai="", thong_diep="Chưa lấy lần nào.", moi=0, doi=False)
+KEO = dict(dang_chay=False, lan=0, luc="", loai="", thong_diep="Chưa lấy lần nào.", moi=0, doi=False, tien_do="")
 khoa_keo = threading.Lock()
 
 
@@ -394,6 +503,13 @@ def keo_ngay():
             if not du:
                 tb += ". Chưa đối chiếu trạng thái vì số dòng đọc được khác số trên menu"
             KEO.update(loai="ok", moi=kq["moi"], doi=bool(db and any(db.values())), thong_diep=tb + ".")
+            if not os.environ.get("TLCV_HTML_GIA"):
+                try:
+                    n = doc_noi_dung()
+                except ket_noi_qlvb.LoiKetNoi:
+                    n = 0
+                if n:
+                    KEO.update(doi=True, thong_diep=tb + f"; đọc nội dung {n} văn bản.")
         except ket_noi_qlvb.LoiKetNoi as e:
             KEO.update(loai=e.ma, moi=0, thong_diep=str(e))
         except Exception as e:

@@ -1,10 +1,10 @@
 {
- "phien_ban": "1.5.0",
+ "phien_ban": "1.6.0",
  "ngay": "19/12/2026",
- "ghi_chu": "Đổi tên thành Trợ lý công văn (giao diện, lối tắt, mục gỡ cài đặt, tệp cài); máy đã cài tự đổi lối tắt tên cũ",
+ "ghi_chu": "Tự đọc nội dung văn bản từ QLVB: tóm tắt nội dung, việc cần làm, hạn; đề xuất đơn vị dựa cả vào nội dung",
  "ban_cai_toi_thieu": "",
  "tep": {
-  "KE-HOACH.md": "eae865e4563f6400993b535df07d0e1a3612a01a3368129ff56338785ca71090",
+  "KE-HOACH.md": "b15ae2625216258cddd517d4f9e07a3c8424a6ddaa4f505444355d8743f61313",
   "Khoi-dong.bat": "1a3d2b3c6ae646a426209b451fc53aa0b6a722bb7fb2a1fc67e87873a7637b7f",
   "README.md": "2a81b8a434f98825f327663f6a76cce0d101b8f6667f53a74b94c5d8093cf641",
   "cap_nhat.py": "e02aba66067875b664bd8c267ca1b45a3cd2250df2512bd5c55fcf91ea8150f7",
@@ -13,11 +13,11 @@
   "cau_hinh/logo.b64": "b7461dee0c9f88d598fd7a1c9a3f6af52b6112b539babe6afeb9e04cffd3b435",
   "cau_hinh/thiet_lap.json": "38b57e142c8caed3ced83c2b7dd0b6f071135ec31eecaf1e708e5a05e6a9a582",
   "chay.py": "529b09e0ee4d62971cf5e70fee71fc5370cd58fda3d58c39ef4a780db2722404",
-  "giao_dien.html": "cbf24e716fe94d78a37ed5a6c4088cc82f998f2bf5783e70153a8defaab67c62",
-  "ket_noi_qlvb.py": "46f99eb5cb33cdbb1091c717f7564a7c04754363e11b0e0dba48553babea2093",
-  "may_chu.py": "65768795f5379e2eda45ddab84c1c5f4066dc4f022a0cf5b2b638bda65f24692",
-  "phien_ban.py": "346dae6116b245844a650b1a78d0f1590ced24f27fb01cb74787c97864d3119c",
+  "giao_dien.html": "cceba6bd6b2ac7e8f3e118856e49cdd58be6b778d3a224585ea9e965277c8279",
+  "ket_noi_qlvb.py": "59db6139420c6ef2be834814b9562f85814e287ecfc3c26ba9f724b8d1d18856",
+  "may_chu.py": "de314867fe95d41bd53a9be21c4b6028faa9af190e95d55c015aeee1889ff495",
+  "phien_ban.py": "2a86b397945c57f658eaca0b0cb351706497da65089daaa30a48ea787137dc8e",
   "requirements.txt": "713237be2aa93be598a36a8189fa0a8fc5a7a881e3364ded7ab91c48450adc59",
-  "xu_ly.py": "b7dd2f07e9954f9c67f163e20c8ac2f1825f54d2f083819a441abc0966e2bb26"
+  "xu_ly.py": "50e5d902dd83eaf8319cbcc2a1c59436ec349623da0e13d3fa94e859b67e1e0c"
  }
 }
