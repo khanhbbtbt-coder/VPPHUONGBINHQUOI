@@ -83,7 +83,8 @@ def main():
     ghi_phien_ban(GOC, a.phien_ban)
     bk = tao_ban_ke(GOC, a.phien_ban, a.ghi_chu, a.ban_cai_toi_thieu)
     git("add", "-A")
-    git("commit", "-q", "-m", f"Phát hành {a.phien_ban}: {a.ghi_chu}" + (f"\n\n{a.mo_ta}" if a.mo_ta else ""))
+    git("commit", "-q", "-m", f"Phát hành {a.phien_ban}: {a.ghi_chu}" + (f"\n\n{a.mo_ta}" if a.mo_ta else "")
+        + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
     git("tag", "-a", f"v{a.phien_ban}", "-m", f"Phiên bản {a.phien_ban}: {a.ghi_chu}")
     print(f"Đã commit và gắn nhãn v{a.phien_ban} ({len(bk['tep'])} tệp).")
     if a.khong_day:
