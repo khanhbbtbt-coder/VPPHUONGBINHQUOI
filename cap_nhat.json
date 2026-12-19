@@ -1,16 +1,16 @@
 {
- "phien_ban": "1.8.2",
+ "phien_ban": "1.8.3",
  "ngay": "19/12/2026",
- "ghi_chu": "Sửa lỗi chạy hai bản cùng lúc trên Windows (chiếm cổng độc quyền); bản cũ không còn trả lời trang sau khi cập nhật",
+ "ghi_chu": "Logo phường Bình Quới (giao diện, màn đăng nhập, lối tắt, bộ cài)",
  "ban_cai_toi_thieu": "",
  "tep": {
-  "KE-HOACH.md": "fd8ed815c03a376d5b4cdff7b3d8bd8b332c1dfd4c65b55ea4b92cb41a19e3dd",
+  "KE-HOACH.md": "1d2767631e6549002f845039f7ab6d86d24b5cdb8f3c646677ece0fff660829c",
   "Khoi-dong.bat": "1a3d2b3c6ae646a426209b451fc53aa0b6a722bb7fb2a1fc67e87873a7637b7f",
   "README.md": "64fd021bb13770ef54ab87d4d1f6d491bbbfd07068372eea7dc532c2271dd67f",
   "cap_nhat.py": "e02aba66067875b664bd8c267ca1b45a3cd2250df2512bd5c55fcf91ea8150f7",
   "cau_hinh/don_vi_ban.json": "81ba3bade955930afa3a9cafe5ff7053f223fb6010d4b14463e08b07925162f2",
   "cau_hinh/don_vi_phuong.json": "34484e6d47b9671d458f8e22959feca78c33b8ff7da9a4ebf681629bd65d0519",
-  "cau_hinh/logo.b64": "b7461dee0c9f88d598fd7a1c9a3f6af52b6112b539babe6afeb9e04cffd3b435",
+  "cau_hinh/logo.b64": "08374f4546ace9e3251bdfa1b984cc688439347b3d05efd47c92024d982a1aba",
   "cau_hinh/nen_dang_nhap.b64": "10971083bd2a447f2366c9529d06f9b58c828492f59a6fd14d34c3f82377c165",
   "cau_hinh/thiet_lap.json": "38b57e142c8caed3ced83c2b7dd0b6f071135ec31eecaf1e708e5a05e6a9a582",
   "chay.py": "529b09e0ee4d62971cf5e70fee71fc5370cd58fda3d58c39ef4a780db2722404",
@@ -18,8 +18,8 @@
   "dang_nhap.py": "251e2f5cbbfaeade65ca19ea8d9357bcc00237f93b5f76f1b45108cf5728d3ed",
   "giao_dien.html": "bf5ea250e795a93e44404118ba8fd6d8d76eea89ad776f614268c9e209fd9dc9",
   "ket_noi_qlvb.py": "128e09977475c7dc03ad3c3dc822d56274c0d031640d185f5955e003464bdd0b",
-  "may_chu.py": "25a3413d63b0a8afb1dd75ced8c07c4316450288499528a9bb179db1150f8667",
-  "phien_ban.py": "f95f994b082a9887ef241fc8348aa8bea8a84f81c9e29929bd74453bb8e936ca",
+  "may_chu.py": "fa88759ef82870898635db2c268689eb3ee1eb413ca6c93af58dbb70dd7249f2",
+  "phien_ban.py": "dc159cff08029aa98726d91bec0883d1fdd4201cfdcd1f3722a05af13a857f17",
   "requirements.txt": "713237be2aa93be598a36a8189fa0a8fc5a7a881e3364ded7ab91c48450adc59",
   "xu_ly.py": "3501524e69fa55564efd558094505b4804190376f1054a5bdf7f6d9164acca18"
  }

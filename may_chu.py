@@ -931,12 +931,21 @@ def mo_chrome(moi=False):
 
 
 def _bieu_tuong():
-    icon = os.path.join(DU_LIEU_GOC, "logo.ico")
+    """Biểu tượng lối tắt dựng từ logo mặc định. Tên tệp theo mã băm của logo: đổi logo (bản cập nhật) là lối tắt đổi theo."""
+    import base64
+    with open(os.path.join(GOC, "cau_hinh", "logo.b64"), encoding="ascii") as f:
+        du_lieu = base64.b64decode(f.read())
+    icon = os.path.join(DU_LIEU_GOC, f"logo-{hashlib.sha256(du_lieu).hexdigest()[:10]}.ico")
     if not os.path.exists(icon):
-        import base64
         from PIL import Image
-        with open(os.path.join(GOC, "cau_hinh", "logo.b64"), encoding="ascii") as f:
-            Image.open(io.BytesIO(base64.b64decode(f.read()))).save(icon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128)])
+        os.makedirs(DU_LIEU_GOC, exist_ok=True)
+        Image.open(io.BytesIO(du_lieu)).save(icon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+        for cu in os.listdir(DU_LIEU_GOC):  # dọn biểu tượng của logo cũ
+            if cu.startswith("logo") and cu.endswith(".ico") and os.path.join(DU_LIEU_GOC, cu) != icon:
+                try:
+                    os.remove(os.path.join(DU_LIEU_GOC, cu))
+                except OSError:
+                    pass
     return icon
 
 

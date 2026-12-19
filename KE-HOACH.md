@@ -1,8 +1,12 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.8.2
+Cập nhật: 19/12/2026, phiên bản 1.8.3
 
 Phát triển bởi Lê Duy Khánh, Phòng HCTH Ban QLDA ĐTXD phường Bình Quới.
+
+## Bản 1.8.3 (19/12/2026)
+
+- **Logo phường Bình Quới.** Logo mặc định đổi từ logo Ban QLDA sang logo của phường (tệp `logo p.bq.jpg` trên màn hình nền máy Văn phòng, cắt tròn, nền trong): góc trên bên trái, màn đăng nhập, biểu tượng trên thẻ Chrome, biểu tượng lối tắt ngoài màn hình nền (đổi theo ở lần bật công cụ kế tiếp) và biểu tượng của bộ cài.
 
 ## Bản 1.8.2 (19/12/2026)
 
@@ -30,7 +34,7 @@ Phát triển bởi Lê Duy Khánh, Phòng HCTH Ban QLDA ĐTXD phường Bình Q
   - văn bản đã chuyển mà quay lại danh sách chờ xử lý: nhóm **Bị trả về, duyệt lại**, phiếu ghi quyết định trước đó.
   - Excel ghi rõ từng trường hợp ở cột "Đã chuyển trên QLVB".
 - **Sửa lỗi số ký hiệu.** Danh sách QLVB có cột "Số đến" đứng trước "Số ký hiệu"; các bản trước lấy nhầm số đến làm số ký hiệu, nên giao diện và Excel hiện số đến, và quy tắc đề xuất theo ký hiệu nơi ban hành (ví dụ SNV là Sở Nội vụ) không chạy. Nay lấy đúng cột Số ký hiệu; văn bản cũ được sửa số ở lần lấy kế tiếp, không sinh văn bản trùng (đã thử trên QLVB thật: 57/57 văn bản cũ nhận đúng).
-- **Logo.** Mục **Đơn vị và cài đặt → Logo** cho chọn ảnh logo khác (PNG, JPG, WEBP); ảnh được chuẩn hóa thành ảnh vuông, lưu trên máy, cập nhật không đổi lại. Bản này vẫn dùng logo Ban QLDA vì chưa tìm được tệp logo chính thức của UBND phường (không có trên máy, ổ Z: hay trên mạng).
+- **Logo.** Mục **Đơn vị và cài đặt → Logo** cho chọn ảnh logo khác (PNG, JPG, WEBP); ảnh được chuẩn hóa thành ảnh vuông, lưu trên máy, cập nhật không đổi lại. Từ 1.8.3 logo mặc định là logo phường Bình Quới.
 - **Chân trang** ghi "Phát triển bởi Lê Duy Khánh – Phòng HCTH BQLDA.PBQ" ở cột trái và màn đăng nhập.
 
 ## Bản 1.7.1 (19/12/2026)
@@ -121,7 +125,6 @@ Bản cài bắt đầu với **dữ liệu trống**: 57 văn bản thử lấy
 - Ô **liên thông nội bộ** trong hộp chuyển: chưa làm, cần tài khoản phường để xem cấu trúc.
 - **Xác nhận nhiệm vụ 11 đơn vị**, nhất là 7 đầu mối đang dùng từ khóa đặt tạm.
 - ~~Tesseract không có trong bộ cài~~: từ 1.8.0 đã đi kèm bộ cài.
-- Logo chính thức của UBND phường: khi có tệp, chọn ở **Đơn vị và cài đặt → Logo**.
 - Bật **xác thực hai lớp** cho tài khoản GitHub khanhbbtbt-coder: ai nắm tài khoản là phát hành được bản cập nhật cho mọi máy đã cài.
 - Hỏi người phụ trách CNTT phường trước khi cài trên máy cơ quan (Công văn 356 không cho cài phần mềm ngoài danh mục được duyệt).
 
