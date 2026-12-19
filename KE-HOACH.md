@@ -1,8 +1,12 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.8.0
+Cập nhật: 19/12/2026, phiên bản 1.8.1
 
 Phát triển bởi Lê Duy Khánh, Phòng HCTH Ban QLDA ĐTXD phường Bình Quới.
+
+## Bản 1.8.1 (19/12/2026)
+
+- **Tóm tắt nội dung nổi bật hơn.** Trong danh sách và ở Trang chủ, tóm tắt hiện trong dải nền vàng nhạt có vạch vàng kim bên trái và nhãn "Tóm tắt:", tới 3 dòng; trích yếu đậm hơn, tới 3 dòng. Trên phiếu xử lý, tóm tắt nằm ngay dưới trích yếu trong khung vàng riêng, chữ lớn hơn (17 điểm ảnh), có ghi số trang của văn bản.
 
 ## Bản 1.8.0 (19/12/2026): đăng nhập, Tesseract đi kèm, độ chính xác đề xuất, phân biệt bị trả lại
 

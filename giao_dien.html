@@ -233,10 +233,16 @@ h1{font-family:var(--f-vb);font-weight:700;font-size:23px;line-height:1.2;margin
 .khan{color:var(--son);font-weight:600;display:inline-flex;align-items:center;gap:3px}
 .qua-han{color:var(--son);font-weight:600}
 .the-han{font-size:12px;font-weight:600;border-radius:3px;padding:0 6px;background:var(--son-nhat);color:var(--son)}
-.o-ty .vb{font-size:15.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.o-ty .vb{font-size:16px;line-height:1.38;font-weight:600;color:var(--chu);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .o-ty .nho{display:flex;gap:14px;margin-top:4px;flex-wrap:wrap}
-.o-ty .tom{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.4;color:var(--chu-2);margin-top:4px}
-.tom-phieu{font-family:var(--f-vb);font-size:15.5px;line-height:1.5;margin:0}
+/* tóm tắt nội dung: dải nền vàng nhạt, vạch kim bên trái để mắt bắt ngay sau trích yếu */
+.o-ty .tom{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.5;color:var(--chu);margin-top:6px;
+ padding:5px 10px;background:var(--kim-nhat);border-left:3px solid var(--kim);border-radius:0 4px 4px 0}
+.o-ty .tom b{color:var(--kim-chu);font-weight:700;margin-right:4px}
+.khoi.tom-khoi{background:var(--kim-nhat);border-left:4px solid var(--kim);padding:14px 22px 16px 18px}
+.khoi.tom-khoi h3{color:var(--kim-chu);font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.khoi.tom-khoi h3 .nho{font-weight:400;color:var(--kim-chu);opacity:.8}
+.tom-phieu{font-family:var(--f-vb);font-size:17px;line-height:1.6;margin:0;color:var(--chu)}
 .cho-doc{font-size:12.5px;color:var(--phu);display:flex;gap:6px;align-items:center}
 .o-dx{font-size:12.5px;padding-left:10px}
 .o-dx b{display:block;font-weight:600;font-size:13px}
@@ -608,7 +614,7 @@ function veChu(){const d=new Date(),cho=dem("cho"),g=dem("gap"),q=dem("qua_han")
   h("div",{class:"luoi-chu"},
    h("div",{style:"display:flex;flex-direction:column;gap:20px;min-width:0"},
     h("section",{class:"the viec-gap"},h("h2",{},"Cần xử lý trước",g>gapDs.length?h("a",{href:"#",class:"nho",onclick:e=>{e.preventDefault();diToi("gap")}},`Xem cả ${g} văn bản`):null),
-     gapDs.length?gapDs.map(c=>h("button",{onclick:()=>diToi("gap",c.id)},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||"Không đọc được trích yếu"),c.tom_tat?h("span",{class:"tom"},c.tom_tat):null,h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))
+     gapDs.length?gapDs.map(c=>h("button",{onclick:()=>diToi("gap",c.id)},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||"Không đọc được trích yếu"),c.tom_tat?h("span",{class:"tom"},h("b",{},"Tóm tắt:"),c.tom_tat):null,h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))
       :h("div",{class:"trong"},h("p",{},"Không có văn bản khẩn hoặc sắp hết hạn."))),
     h("section",{class:"the"},h("h2",{},"Theo đơn vị",h("span",{class:"chu-giai"},h("span",{},h("i",{style:"background:var(--xanh)"}),"Chờ duyệt"),h("span",{},h("i",{style:"background:var(--xanh-2)"}),"Chờ chuyển"),h("span",{},h("i",{style:"background:var(--xanh-3)"}),"Đã chuyển"))),
      h("table",{class:"don-vi-bang"},h("thead",{},h("tr",{},h("th",{},"Đơn vị"),h("th",{},"Chờ duyệt"),h("th",{},"Chờ chuyển"),h("th",{},"Đã chuyển"),h("th",{},"Cần đôn đốc"),h("th",{class:"vach","aria-label":"Tỷ lệ"}))),
@@ -642,7 +648,7 @@ function veGiua(){const L=dsHien();if(!L.find(c=>c.id===chon))chon=L[0]?.id??nul
   h("div",{class:"tieu-de-ds",role:"presentation"},h("span",{},chonTat),h("span",{},"Hạn"),h("span",{},"Trích yếu, số, nơi gửi"),h("span",{style:"padding-left:10px"},"Chủ trì")),
   h("div",{class:"ds",role:"listbox","aria-label":ten},...(L.length?L.map(c=>h("div",{class:"dong",role:"option","aria-selected":String(c.id===chon),"data-id":String(c.id)},
     h("label",{},h("input",{type:"checkbox",checked:daChon.has(c.id),"aria-label":"Chọn "+so(c),onchange:e=>{e.target.checked?daChon.add(c.id):daChon.delete(c.id);veGiua()}})),
-    h("button",{onclick:()=>{chon=c.id;veGiua();veCt()}},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||c.ten_tep||"Không đọc được trích yếu"),c.tom_tat?h("span",{class:"tom"},c.tom_tat):null,h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))):[veTrong()]))].filter(Boolean));
+    h("button",{onclick:()=>{chon=c.id;veGiua();veCt()}},oHan(c),h("span",{class:"o-ty"},h("span",{class:"vb"},c.trich_yeu||c.ten_tep||"Không đọc được trích yếu"),c.tom_tat?h("span",{class:"tom"},h("b",{},"Tóm tắt:"),c.tom_tat):null,h("span",{class:"nho"},h("span",{},so(c)),c.co_quan?h("span",{},c.co_quan):null)),oDx(c)))):[veTrong()]))].filter(Boolean));
  const ds=$(".ds");if(ds)ds.scrollTop=cuon;$('.dong[aria-selected=true]')?.scrollIntoView({block:"nearest"})}
 function veTrong(){if(!S.ds.length)return h("div",{class:"trong"},h("p",{},S.tu_dong?"Chưa có văn bản. Công cụ sẽ tự lấy từ QLVB trong lần kế tiếp.":"Chưa có văn bản."),h("button",{class:"chinh",onclick:()=>tab("nhap")},"Nhập văn bản"));
  return h("div",{class:"trong"},h("p",{},tim?"Không có văn bản khớp nội dung tìm.":"Không có văn bản ở nhóm này."))}
@@ -686,7 +692,7 @@ function veCt(){const c=S.ds.find(x=>x.id===chon),K2=$("#ct");if(!c){K2.replaceC
    h("div",{},h("dt",{},"Nơi gửi"),h("dd",{},c.co_quan||"Không rõ")),
    h("div",{},h("dt",{},"Hạn xử lý"),h("dd",{class:conMo(c)&&n!=null&&n<=3?"qua-han":""},H?vn(H)+(conMo(c)&&n<0?`, quá ${-n} ngày`:conMo(c)&&n===0?", hôm nay":""):"Không có hạn",c.khan?h("span",{class:"khan",style:"margin-left:8px"},ic("co"),c.khan.charAt(0)+c.khan.slice(1).toLowerCase()):null))),
   h("p",{class:"ty-phieu"},c.trich_yeu||"Không đọc được trích yếu"),
-  c.tom_tat?h("div",{class:"khoi"},h("h3",{},"Tóm tắt nội dung"+(c.so_trang?`, văn bản ${c.so_trang} trang`:"")),h("p",{class:"tom-phieu"},c.tom_tat))
+  c.tom_tat?h("div",{class:"khoi tom-khoi"},h("h3",{},ic("dien"),"Tóm tắt nội dung",c.so_trang?h("span",{class:"nho"},`văn bản ${c.so_trang} trang`):null),h("p",{class:"tom-phieu"},c.tom_tat))
    :c.nguon==="qlvb"&&!c.noi_dung&&conMo(c)?h("div",{class:"khoi"},h("p",{class:"cho-doc"},ic("dong_ho"),"Công cụ sẽ đọc nội dung văn bản này từ QLVB ở lần lấy kế tiếp.")):null,
   ...c.canh_bao.filter(t=>!t.startsWith("Chỉ có trích yếu")).map(t=>h("div",{class:"canh-bao"},ic("chu_y"),h("span",{},t))),
   c.don_thu&&h("div",{class:"canh-bao do"},ic("chu_y"),h("span",{},"Có dấu hiệu là đơn thư của công dân. Xem bản gốc trước khi chuyển.")),
