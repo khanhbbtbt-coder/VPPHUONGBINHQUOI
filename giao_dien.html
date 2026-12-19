@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trợ lý phân công văn</title>
+<title>Trợ lý công văn</title>
 <link rel="icon" href="__FAVICON__">
 <script nonce="__KHOA__">try{const m=localStorage.getItem("tlcv_mau");if(m)document.documentElement.dataset.mau=m}catch{}</script>
 <style>
@@ -274,7 +274,7 @@ kbd{font-family:var(--f-so);font-size:12px;border:1px solid var(--ke-dam);border
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <aside class="le" aria-label="Điều hướng">
- <button class="hieu" id="ve-chu" title="Về trang chủ"><span class="dau-logo"><!--LOGO--></span><span><b>Trợ lý phân công văn</b><span id="ten-ho-so">UBND phường Bình Quới</span></span></button>
+ <button class="hieu" id="ve-chu" title="Về trang chủ"><span class="dau-logo"><!--LOGO--></span><span><b>Trợ lý công văn</b><span id="ten-ho-so">UBND phường Bình Quới</span></span></button>
  <nav class="dieu-huong" aria-label="Mục chính">
   <button data-tab="chu" data-ic="nha">Trang chủ</button>
   <button data-tab="duyet" data-ic="khay">Hàng chờ<span class="dem" id="dem-cho"></span></button>
@@ -341,7 +341,7 @@ function ic(n){const N="http://www.w3.org/2000/svg",s=document.createElementNS(N
 let matKN=false,dangKhoiDong=false;
 function matKetNoi(daTat){if(matKN||dangKhoiDong)return;matKN=true;const o=$("#mat-kn");o.hidden=false;
  o.querySelector("b").textContent=daTat?"Đã tắt công cụ":"Mất kết nối với công cụ";
- o.querySelector("p").textContent=daTat?"Công cụ không còn tự lấy văn bản từ QLVB. Muốn dùng lại, bấm lối tắt Trợ lý phân công văn trên màn hình nền; trang này tự mở lại khi công cụ chạy.":"Công cụ đã bị tắt hoặc đang khởi động lại. Trang này tự kết nối lại khi công cụ chạy. Nếu chờ quá một phút, bấm lối tắt Trợ lý phân công văn trên màn hình nền.";
+ o.querySelector("p").textContent=daTat?"Công cụ không còn tự lấy văn bản từ QLVB. Muốn dùng lại, bấm lối tắt Trợ lý công văn trên màn hình nền; trang này tự mở lại khi công cụ chạy.":"Công cụ đã bị tắt hoặc đang khởi động lại. Trang này tự kết nối lại khi công cụ chạy. Nếu chờ quá một phút, bấm lối tắt Trợ lý công văn trên màn hình nền.";
  (async()=>{for(;;){await new Promise(r=>setTimeout(r,3000));try{const r=await fetch("/",{cache:"no-store"});if(r.ok){location.reload();return}}catch{}}})()}
 async function api(d,o={}){let r;try{r=await fetch(d,{...o,headers:{"X-Khoa":KHOA,...(o.headers||{})}})}catch(e){matKetNoi();throw e}
  if(!r.ok){let l="Công cụ không phản hồi.";try{l=(await r.json()).loi}catch{}if(r.status===403&&/Phiên đã cũ/.test(l))location.reload();throw Error(l)}return r}
@@ -375,7 +375,7 @@ function veMau(){$("#cac-mau").replaceChildren(...MAU.map(([m,t,mo,a,b])=>h("but
   h("span",{class:"mau-mau",style:`background:linear-gradient(90deg,${a} 0 50%,${b} 50% 100%)`}),h("b",{},t),h("span",{class:"nho"},mo))))}
 const moMau=()=>{veMau();$("#hop-mau").showModal()};
 $("#nut-mau").append(ic("mau"),"Màu");$("#nut-mau").onclick=moMau;$("#dong-mau").onclick=()=>$("#hop-mau").close();$("#dong-phim").onclick=()=>$("#hop-phim").close();
-const tatCongCu=bat(async()=>{if(!confirm("Tắt Trợ lý phân công văn?\n\nCông cụ ngừng tự lấy văn bản từ QLVB cho tới khi bạn bấm lại lối tắt trên màn hình nền. Dữ liệu được giữ nguyên."))return;await gui("/api/tat",{});matKetNoi(true)});
+const tatCongCu=bat(async()=>{if(!confirm("Tắt Trợ lý công văn?\n\nCông cụ ngừng tự lấy văn bản từ QLVB cho tới khi bạn bấm lại lối tắt trên màn hình nền. Dữ liệu được giữ nguyên."))return;await gui("/api/tat",{});matKetNoi(true)});
 $("#nut-tat").onclick=tatCongCu;
 
 /* ---- đồng bộ QLVB, thông báo ---- */
@@ -390,7 +390,7 @@ function veKeo(k){K=k;const d=$("#dong-bo");$("#keo").replaceWith(Object.assign(
  $("#tt-keo").textContent=ttKeo(k);d.title=$("#tt-keo").textContent;d.className="dong-bo"+lopKeo(k);
  const o=$("#chu-keo");if(o)o.replaceWith(veTheKeo())}
 async function xemKeo(){if(!S.tu_dong||matKN)return;try{const k=await(await api("/api/keo")).json();veKeo(k);
- if(lanKeo>=0&&k.lan!==lanKeo){if(k.moi>0){choTai=true;bao(k.thong_diep);thongBao(`${k.moi} văn bản đến mới`,"Mở Trợ lý phân công văn để duyệt.")}else if(k.doi)choTai=true;
+ if(lanKeo>=0&&k.lan!==lanKeo){if(k.moi>0){choTai=true;bao(k.thong_diep);thongBao(`${k.moi} văn bản đến mới`,"Mở Trợ lý công văn để duyệt.")}else if(k.doi)choTai=true;
   if(k.loai==="can_dang_nhap"&&loaiTruoc!=="can_dang_nhap")thongBao("QLVB cần đăng nhập lại","Đăng nhập ở thẻ QLVB trong cửa sổ Chrome của công cụ.");loaiTruoc=k.loai}lanKeo=k.lan;
  if(choTai&&!document.activeElement?.closest?.("#ct,#dv,#nhap")){choTai=false;await tai()}}catch{}}
 $("#bat-tb").onclick=async()=>{await Notification.requestPermission();xemKeo()};
@@ -411,7 +411,7 @@ const kiemTraNgay=bat(async e=>{const n=e?.currentTarget;if(n){n.disabled=true;n
  try{await gui("/api/cap-nhat",{hanh_dong:"kiem_tra"})}finally{await xemCapNhat()}bao(CN.thong_diep||"Đã kiểm tra.");if(trangHien==="dv")veCaiDat()});
 async function choKhoiDong(tb){dangKhoiDong=true;const b=$("#bang-cap-nhat");b.hidden=false;b.className="bang-cn";b.replaceChildren(h("span",{},"Công cụ đang khởi động lại…"));await new Promise(r=>setTimeout(r,3000));
  for(let i=0;i<90;i++){try{const r=await fetch("/",{cache:"no-store"});if(r.ok){sessionStorage.setItem("tlcv_tb",tb);location.reload();return}}catch{}await new Promise(r=>setTimeout(r,1000))}
- b.className="bang-cn loi";b.replaceChildren(h("span",{},"Công cụ chưa chạy lại. Bấm lối tắt Trợ lý phân công văn trên màn hình nền để mở lại."))}
+ b.className="bang-cn loi";b.replaceChildren(h("span",{},"Công cụ chưa chạy lại. Bấm lối tắt Trợ lý công văn trên màn hình nền để mở lại."))}
 const capNhatNgay=bat(async()=>{if(!confirm(`Cập nhật lên phiên bản ${CN.moi}?\n\nCông cụ khởi động lại trong vài giây; văn bản, quyết định và cấu hình được giữ nguyên.`))return;
  $("#bang-cap-nhat").hidden=false;$("#bang-cap-nhat").replaceChildren(h("span",{},"Đang tải và kiểm tra phiên bản mới…"));dangKhoiDong=true;
  try{await gui("/api/cap-nhat",{hanh_dong:"ap_dung"})}catch(e){dangKhoiDong=false;throw e}await choKhoiDong(`Đã cập nhật lên phiên bản ${CN.moi}.`)});

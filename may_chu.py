@@ -1,4 +1,4 @@
-"""Máy chủ nội bộ của Trợ lý phân công văn. Chỉ nghe ở 127.0.0.1, không gọi ra mạng."""
+"""Máy chủ nội bộ của Trợ lý công văn. Chỉ nghe ở 127.0.0.1, không gọi ra mạng."""
 import hashlib
 import io
 import json
@@ -568,16 +568,39 @@ def _tao_lnk(thu_muc_dich, ten):
     lt.WorkingDirectory = GOC
     lt.WindowStyle = 7  # cửa sổ dòng lệnh thu nhỏ
     lt.IconLocation = _bieu_tuong()
-    lt.Description = "Trợ lý phân công văn: tự lấy văn bản đến từ QLVB và đề xuất phân công"
+    lt.Description = "Trợ lý công văn: tự lấy văn bản đến từ QLVB và đề xuất phân công"
     lt.Save()
     os.replace(tam, os.path.join(thu_muc_dich, ten))
 
 
-LOI_TAT = "Trợ lý phân công văn.lnk"
+TEN_HIEN = "Trợ lý công văn"
+LOI_TAT = TEN_HIEN + ".lnk"
+LOI_TAT_CU = "Trợ lý phân công văn.lnk"  # tên trước bản 1.5.0
+
+
+def doi_ten_cu():
+    """Từ 1.5.0 công cụ đổi tên thành Trợ lý công văn: thay lối tắt tên cũ bằng tên mới (giữ đúng nơi đã có), sửa tên trong mục gỡ cài đặt."""
+    for noi in ("Desktop", "Programs", "Startup"):
+        try:
+            p = os.path.join(_thu_muc_dac_biet(noi), LOI_TAT_CU)
+            if os.path.exists(p):
+                _tao_lnk(_thu_muc_dac_biet(noi), LOI_TAT)
+                os.unlink(p)
+        except Exception as e:
+            print("Không đổi được lối tắt cũ:", type(e).__name__)
+    if getattr(sys, "frozen", False):
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\TroLyPhanCongVan", 0, winreg.KEY_SET_VALUE) as k:
+                winreg.SetValueEx(k, "DisplayName", 0, winreg.REG_SZ, TEN_HIEN)
+                winreg.SetValueEx(k, "DisplayVersion", 0, winreg.REG_SZ, PHIEN_BAN)
+        except OSError:
+            pass
 
 
 def tao_loi_tat():
     """Đặt (hoặc cập nhật) lối tắt ngoài màn hình nền và, nếu đang bật, trong thư mục Khởi động, trỏ đúng thư mục hiện tại."""
+    doi_ten_cu()
     try:
         _tao_lnk(_thu_muc_dac_biet("Desktop"), LOI_TAT)
         if khoi_dong_cung_may():
@@ -588,7 +611,7 @@ def tao_loi_tat():
 
 def khoi_dong_cung_may():
     try:
-        return os.path.exists(os.path.join(_thu_muc_dac_biet("Startup"), LOI_TAT))
+        return any(os.path.exists(os.path.join(_thu_muc_dac_biet("Startup"), t)) for t in (LOI_TAT, LOI_TAT_CU))
     except Exception:
         return False
 
@@ -605,11 +628,13 @@ def luu_thiet_lap(moi):
     if "khoi_dong_cung_may" in moi:
         if KIEM_THU:
             raise Loi("Không đổi được khi đang kiểm thử.")
-        p = os.path.join(_thu_muc_dac_biet("Startup"), LOI_TAT)
         if moi["khoi_dong_cung_may"]:
             _tao_lnk(_thu_muc_dac_biet("Startup"), LOI_TAT)
-        elif os.path.exists(p):
-            os.unlink(p)
+        else:
+            for t in (LOI_TAT, LOI_TAT_CU):
+                p = os.path.join(_thu_muc_dac_biet("Startup"), t)
+                if os.path.exists(p):
+                    os.unlink(p)
 
 
 CAP = dict(phien_ban=PHIEN_BAN, moi="", co_moi=False, ngay="", ghi_chu="", can_ban_cai=False, loai="", thong_diep="", luc="")
@@ -1007,7 +1032,7 @@ if __name__ == "__main__":
                 ctypes.windll.user32.ShowWindow(cs, 0)
         except Exception:
             pass
-    print(f"Trợ lý phân công văn {PHIEN_BAN} đang chạy tại {TRANG_CONG_CU}  (hồ sơ: {HO_SO[ho_so()]})\nĐóng cửa sổ này hoặc bấm Tắt công cụ trong giao diện để tắt.")
+    print(f"Trợ lý công văn {PHIEN_BAN} đang chạy tại {TRANG_CONG_CU}  (hồ sơ: {HO_SO[ho_so()]})\nĐóng cửa sổ này hoặc bấm Tắt công cụ trong giao diện để tắt.")
     if not KIEM_THU:
         tao_loi_tat()
         if "--khong-mo" not in sys.argv:

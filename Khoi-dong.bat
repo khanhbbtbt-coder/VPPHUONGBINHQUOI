@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Tro ly phan cong van
+title Tro ly cong van
 cd /d "%~dp0"
 set PYTHONUTF8=1
 python may_chu.py %*

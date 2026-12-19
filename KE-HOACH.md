@@ -1,6 +1,11 @@
-# Trợ lý phân công văn, phường Bình Quới
+# Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.4.0
+Cập nhật: 19/12/2026, phiên bản 1.5.0
+
+## Bản 1.5.0 (19/12/2026)
+
+- **Đổi tên thành Trợ lý công văn**: tiêu đề và tên cạnh logo trên giao diện, lối tắt ngoài màn hình nền, trong menu Start và thư mục Khởi động, tên trong mục gỡ cài đặt của Windows, tệp cài (`TroLyCongVan-CaiDat-<phiên bản>.exe`). Máy đã cài bản cũ tự đổi lối tắt và tên trong mục gỡ cài đặt ngay khi chạy bản 1.5.0.
+- Giữ nguyên mã nội bộ `TroLyPhanCongVan` (thư mục chương trình, thư mục dữ liệu, tệp .exe, khóa đăng ký) để không mất dữ liệu và không hỏng đường cập nhật. Tên này chỉ thấy trong Trình quản lý tác vụ.
 
 ## Bản 1.4.0 (19/12/2026)
 
@@ -25,7 +30,7 @@ Máy đang dùng bản cài 1.2.0 sẽ thấy thanh **Có phiên bản mới 1.3
    - Nếu Windows hiện "Windows protected your PC": bấm **More info → Run anyway**. Tệp chưa có chữ ký số nên Windows chưa nhận diện được nhà phát hành.
    - Nếu phần mềm diệt virus chặn: tệp đóng gói bằng PyInstaller đôi khi bị nhận nhầm; cho phép tệp này hoặc nhờ người phụ trách CNTT kiểm tra.
 2. Trong cửa sổ Chrome của công cụ, **đăng nhập QLVB** (tài khoản, mật khẩu, mã xác nhận do bạn nhập).
-3. Từ đó dùng lối tắt **Trợ lý phân công văn** ngoài màn hình nền hoặc trong menu Start.
+3. Từ đó dùng lối tắt **Trợ lý công văn** ngoài màn hình nền hoặc trong menu Start.
 
 Bản cài là bản dùng chính thức từ nay. Bản chạy thử lâu nay (trong thư mục làm việc của phiên Claude) đã được tắt để bộ cài không bị chặn; lối tắt ngoài màn hình nền sẽ được bộ cài thay bằng lối tắt của bản cài.
 
@@ -73,7 +78,7 @@ Trong đêm, tôi không đăng nhập QLVB, không bấm Chuyển hay nút gử
 
 ## 2. Cách dùng: một nút
 
-Bấm lối tắt **Trợ lý phân công văn** ngoài màn hình nền. Công cụ:
+Bấm lối tắt **Trợ lý công văn** ngoài màn hình nền. Công cụ:
 
 1. bật máy chủ nội bộ, chạy nền (tắt bằng nút **Tắt công cụ** ở góc trái dưới của giao diện);
 2. mở một cửa sổ Chrome riêng gồm thẻ QLVB và thẻ công cụ;

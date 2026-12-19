@@ -2,7 +2,7 @@
 
 1. PyInstaller gói Python và thư viện thành thư mục TroLyPhanCongVan (tệp .exe + _internal).
 2. Chép mã của công cụ ra cạnh tệp .exe (để tự cập nhật được), ghi ban_cai_dat.txt.
-3. Nén thư mục đó và gói cùng cai_dat.py thành một tệp TroLyPhanCongVan-CaiDat-<phiên bản>.exe.
+3. Nén thư mục đó và gói cùng cai_dat.py thành một tệp TroLyCongVan-CaiDat-<phiên bản>.exe.
 Kết quả: dong_goi/ket_qua/
 """
 import base64
@@ -71,7 +71,7 @@ def main():
 def goi_bo_cai(zp, ung):
     with open(os.path.join(XAY, "phien_ban.txt"), "w", encoding="utf-8") as f:
         f.write(PHIEN_BAN)
-    ten = f"TroLyPhanCongVan-CaiDat-{PHIEN_BAN}"
+    ten = f"TroLyCongVan-CaiDat-{PHIEN_BAN}"
     chay("--noconfirm", "--onefile", "--windowed", "--name", ten, "--icon", "logo.ico",
          "--distpath", KQ, "--workpath", os.path.join(XAY, "build_cai"), "--specpath", XAY,
          "--add-data", f"{zp};.", "--add-data", f"{os.path.join(XAY, 'phien_ban.txt')};.", "--add-data", f"{os.path.join(XAY, 'logo.ico')};.",

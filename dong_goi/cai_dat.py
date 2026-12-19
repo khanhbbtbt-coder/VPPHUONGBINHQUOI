@@ -1,4 +1,4 @@
-"""Bộ cài Trợ lý phân công văn (đóng gói thành TroLyPhanCongVan-CaiDat-<phiên bản>.exe).
+"""Bộ cài Trợ lý công văn (đóng gói thành TroLyCongVan-CaiDat-<phiên bản>.exe; thư mục, tệp .exe và khóa đăng ký vẫn mang mã cũ TroLyPhanCongVan để giữ dữ liệu và cập nhật).
 
 Cài cho riêng người dùng đang đăng nhập Windows, không cần quyền quản trị:
 - chương trình:  %LOCALAPPDATA%\\Programs\\TroLyPhanCongVan
@@ -16,8 +16,9 @@ import threading
 import zipfile
 
 MA = "TroLyPhanCongVan"
-TEN = "Trợ lý phân công văn"
-LOI_TAT = "Trợ lý phân công văn.lnk"
+TEN = "Trợ lý công văn"
+LOI_TAT = "Trợ lý công văn.lnk"
+LOI_TAT_CU = "Trợ lý phân công văn.lnk"  # tên trước bản 1.5.0
 NOI = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(NOI, "phien_ban.txt"), encoding="utf-8") as f:
     PHIEN_BAN = f.read().strip()
@@ -50,9 +51,12 @@ def tao_lnk(thu_muc_dich):
     lt.TargetPath, lt.Arguments, lt.WorkingDirectory = EXE, "", THU_MUC
     lt.WindowStyle = 7
     lt.IconLocation = EXE
-    lt.Description = "Trợ lý phân công văn: tự lấy văn bản đến từ QLVB và đề xuất phân công"
+    lt.Description = "Trợ lý công văn: tự lấy văn bản đến từ QLVB và đề xuất phân công"
     lt.Save()
     os.replace(tam, os.path.join(thu_muc_dich, LOI_TAT))
+    cu = os.path.join(thu_muc_dich, LOI_TAT_CU)
+    if os.path.exists(cu):  # cài đè bản có tên cũ
+        os.remove(cu)
 
 
 def dang_ky_go_cai_dat():
@@ -69,7 +73,7 @@ def dang_ky_go_cai_dat():
 
 def cai(bao=print):
     if cong_mo(8777) and not KIEM_THU:  # khi kiểm thử, bản dùng thật có thể đang chạy song song
-        raise RuntimeError("Trợ lý phân công văn đang chạy. Đóng cửa sổ dòng lệnh của công cụ rồi cài lại.")
+        raise RuntimeError("Trợ lý công văn đang chạy. Bấm Tắt công cụ (góc trái dưới giao diện) rồi cài lại.")
     if os.path.isdir(THU_MUC) and os.listdir(THU_MUC) and not os.path.exists(EXE):
         raise RuntimeError(f"Thư mục {THU_MUC} đã có tệp khác, không phải của công cụ. Không cài đè để an toàn.")
     bao("Đang xóa bản cũ…" if os.path.exists(EXE) else "Đang chuẩn bị…")
@@ -140,7 +144,7 @@ def giao_dien():
             b_cai.config(state="normal", text="Thử lại")
             b_dong.config(text="Đóng")
             return
-        tt.config(text="Đã cài xong. Lối tắt Trợ lý phân công văn có ngoài màn hình nền và trong menu Start.")
+        tt.config(text="Đã cài xong. Lối tắt Trợ lý công văn có ngoài màn hình nền và trong menu Start.")
         b_cai.config(state="normal", text="Mở công cụ", command=lambda: (mo_cong_cu(), g.destroy()))
         b_dong.config(text="Đóng")
 

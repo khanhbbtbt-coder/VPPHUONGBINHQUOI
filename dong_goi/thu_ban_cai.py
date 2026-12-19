@@ -10,7 +10,7 @@ import phat_hanh  # noqa: E402
 from phien_ban import PHIEN_BAN as V0  # noqa: E402
 V1 = ".".join(V0.split(".")[:2] + [str(int(V0.split(".")[2]) + 1)])  # bản giả kế tiếp
 
-BO_CAI = sorted(glob.glob(os.path.join(DG, "ket_qua", "TroLyPhanCongVan-CaiDat-*.exe")))[-1]
+BO_CAI = sorted(glob.glob(os.path.join(DG, "ket_qua", "TroLyCongVan-CaiDat-*.exe")))[-1]
 T = tempfile.mkdtemp(prefix="tlcv_bc_")
 CONG = 8796
 loi = 0
@@ -68,7 +68,7 @@ try:
     kt(f"bộ cài chạy xong ({time.time() - t0:.0f} giây)", ma == 0 and os.path.exists(os.path.join(P, "TroLyPhanCongVan.exe")))
     kt("có Python đóng gói, mã công cụ cạnh .exe, ghi phiên bản bộ cài",
        os.path.isdir(os.path.join(P, "_internal")) and os.path.exists(os.path.join(P, "may_chu.py")) and open(os.path.join(P, "ban_cai_dat.txt")).read().strip() == V0)
-    lnk = os.path.join(LT, "Trợ lý phân công văn.lnk")
+    lnk = os.path.join(LT, "Trợ lý công văn.lnk")
     ok_lt = os.path.exists(lnk)
     if ok_lt:
         import win32com.client
@@ -79,7 +79,7 @@ try:
     import winreg
     try:
         k = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\TroLyPhanCongVan-KiemThu\Uninstall")
-        ok_dk = winreg.QueryValueEx(k, "DisplayName")[0] == "Trợ lý phân công văn" and "--go-cai-dat" in winreg.QueryValueEx(k, "UninstallString")[0]
+        ok_dk = winreg.QueryValueEx(k, "DisplayName")[0] == "Trợ lý công văn" and "--go-cai-dat" in winreg.QueryValueEx(k, "UninstallString")[0]
         winreg.CloseKey(k)
     except OSError:
         ok_dk = False

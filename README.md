@@ -1,4 +1,4 @@
-# Trợ lý phân công văn — phường Bình Quới
+# Trợ lý công văn — phường Bình Quới
 
 Công cụ chạy trên máy tính của Văn phòng: tự lấy danh sách văn bản đến từ Hệ thống quản lý văn bản dùng chung của TP.HCM (QLVB), đề xuất đơn vị chủ trì, phối hợp theo chức năng nhiệm vụ, và điền sẵn hộp chuyển xử lý để Chánh Văn phòng xem lại rồi tự bấm Chuyển.
 

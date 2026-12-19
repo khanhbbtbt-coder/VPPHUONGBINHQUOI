@@ -1,4 +1,4 @@
-"""Phát hành phiên bản mới của Trợ lý phân công văn.
+"""Phát hành phiên bản mới của Trợ lý công văn.
 
     python phat_hanh.py 1.0.1 "Ghi chú thay đổi"
     python phat_hanh.py 1.0.1 "Ghi chú" --ban-cai-toi-thieu 1.1.0   # bản cần cài lại bằng bộ cài mới

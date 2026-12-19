@@ -11,9 +11,10 @@ import runpy
 import sys
 
 GOC = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-TEN = "Trợ lý phân công văn"
+TEN = "Trợ lý công văn"
 MA = "TroLyPhanCongVan"
-LOI_TAT = "Trợ lý phân công văn.lnk"
+LOI_TAT = "Trợ lý công văn.lnk"
+LOI_TAT_CU = "Trợ lý phân công văn.lnk"  # tên trước bản 1.5.0
 
 
 def _chu_tieng_viet():
@@ -66,7 +67,7 @@ def go_cai_dat():
     if _hoi(f"Gỡ {TEN} khỏi máy này?", 0x1 | 0x20) != 1:
         return
     if _cong_mo(8777) and not os.environ.get("TLCV_GO_TU_DONG"):
-        _hoi("Công cụ đang chạy. Đóng cửa sổ dòng lệnh của công cụ rồi gỡ lại.", 0x30)
+        _hoi("Công cụ đang chạy. Bấm Tắt công cụ (góc trái dưới giao diện) rồi gỡ lại.", 0x30)
         return
     xoa = _hoi(f"Xóa luôn dữ liệu của công cụ (văn bản đã lấy, quyết định phân công, cấu hình, phiên đăng nhập QLVB) trong\n{du_lieu}?\n\n"
                "Chọn No để giữ lại; cài lại sau vẫn dùng tiếp được.", 0x4 | 0x20 | 0x100) == 6
@@ -78,9 +79,10 @@ def go_cai_dat():
             import win32com.client
             sh = win32com.client.Dispatch("WScript.Shell")
             for noi in ("Desktop", "Programs", "Startup"):
-                p = os.path.join(sh.SpecialFolders(noi), LOI_TAT)
-                if os.path.exists(p):
-                    os.remove(p)
+                for ten in (LOI_TAT, LOI_TAT_CU):
+                    p = os.path.join(sh.SpecialFolders(noi), ten)
+                    if os.path.exists(p):
+                        os.remove(p)
         except Exception:
             pass
         try:

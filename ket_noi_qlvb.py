@@ -1,5 +1,5 @@
 """Bộ kết nối QLVB: đọc bảng danh sách văn bản đến NGAY TRONG Chrome bạn đã đăng nhập,
-rồi nạp vào Trợ lý phân công văn đang chạy trên máy này.
+rồi nạp vào Trợ lý công văn đang chạy trên máy này.
 
 Quan trọng:
 - Chạy hoàn toàn trên máy bạn. Không gửi nội dung công văn cho Claude hay ra Internet.
@@ -137,7 +137,7 @@ def nap(dong):
     try:
         khoa = re.search(r'KHOA="([^"]+)"', urllib.request.urlopen(SERVER + "/", timeout=10).read().decode()).group(1)
     except Exception:
-        sys.exit(f"Không thấy Trợ lý phân công văn ở {SERVER}. Mở Khoi-dong.bat trước.")
+        sys.exit(f"Không thấy Trợ lý công văn ở {SERVER}. Mở Khoi-dong.bat trước.")
     r = urllib.request.Request(SERVER + "/api/bang", json.dumps({"dong": dong}).encode(),
                                {"Content-Type": "application/json", "X-Khoa": khoa, "Host": SERVER.split("//")[1]})
     kq = json.loads(urllib.request.urlopen(r, timeout=60).read())
@@ -586,7 +586,7 @@ def chon_tot_nhat(cac_trang):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Lấy danh sách văn bản đến từ QLVB vào Trợ lý phân công văn (dùng khi cần kiểm tra; bình thường công cụ tự lấy).")
+    ap = argparse.ArgumentParser(description="Lấy danh sách văn bản đến từ QLVB vào Trợ lý công văn (dùng khi cần kiểm tra; bình thường công cụ tự lấy).")
     ap.add_argument("--tu-html", metavar="TEP", help="Đọc từ tệp .html đã lưu thay vì từ Chrome.")
     ap.add_argument("--xem-thu", action="store_true", help="In 5 dòng đầu đọc được (có nội dung), không nạp.")
     ap.add_argument("--tham-do", action="store_true", help="Xem bố cục bên trong danh sách (không in nội dung).")
