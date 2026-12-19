@@ -1,10 +1,10 @@
 {
- "phien_ban": "1.3.0",
+ "phien_ban": "1.4.0",
  "ngay": "19/12/2026",
- "ghi_chu": "Giao diện mới có Trang chủ (bấm logo để về), nút Kiểm tra cập nhật luôn hiện, nút Tắt công cụ; công cụ chạy nền không còn cửa sổ dòng lệnh, mất kết nối thì báo rõ và tự kết nối lại",
+ "ghi_chu": "Nút đổi màu giao diện (5 bộ màu, có màu Tối); bật lại công cụ luôn mở giao diện mới",
  "ban_cai_toi_thieu": "",
  "tep": {
-  "KE-HOACH.md": "79512b982192210bda12b86b1f58f4e9a9b5de754093cb0762da3db6cfc15286",
+  "KE-HOACH.md": "0c80b4029a6e56cebb11992e2c0570fa70a15cce7fa640d035c37c86027ab349",
   "Khoi-dong.bat": "04b24a218effbba747350e59970421a5977830001757b95066a462706f055ec2",
   "README.md": "c3c3d5987f4c0b109c33f4998b31ac80250360c7298a1ee245eb84bb5629de8a",
   "cap_nhat.py": "e02aba66067875b664bd8c267ca1b45a3cd2250df2512bd5c55fcf91ea8150f7",
@@ -13,10 +13,10 @@
   "cau_hinh/logo.b64": "b7461dee0c9f88d598fd7a1c9a3f6af52b6112b539babe6afeb9e04cffd3b435",
   "cau_hinh/thiet_lap.json": "38b57e142c8caed3ced83c2b7dd0b6f071135ec31eecaf1e708e5a05e6a9a582",
   "chay.py": "0ed348de544df57d22c56b3432e1be16234a3a6d554fd456daaa09060829eb5d",
-  "giao_dien.html": "0ea701a4f5f5d827fece7ec294ffebdd2cab0be6f55f656aa99bc64df7a12262",
+  "giao_dien.html": "8aa6d4ae9cccb51a2b94be07a141ae61f15a181f9bb40afd1432d40a33249e1f",
   "ket_noi_qlvb.py": "40b3d893645ff4e9e97fca99e97d0e923440c4468dd823d9bb4df53733dd507d",
-  "may_chu.py": "f2ba441fb90e71dc291f2c1d44c7888608bf5107e1a99be683f04a72712ec74f",
-  "phien_ban.py": "e3132979797075cb56167c8b32c54358c73e9f0679cab173d934c5db63799b80",
+  "may_chu.py": "456c8f670d09f46e1b7631f0f3c360b566a787702e30d4652b5c2ae3365c9ade",
+  "phien_ban.py": "ec9b82cdf49886549e95c469f65a8ced94536a60e0e0647fac4946deaa5d5f33",
   "requirements.txt": "713237be2aa93be598a36a8189fa0a8fc5a7a881e3364ded7ab91c48450adc59",
   "xu_ly.py": "b7dd2f07e9954f9c67f163e20c8ac2f1825f54d2f083819a441abc0966e2bb26"
  }

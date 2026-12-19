@@ -1,6 +1,11 @@
 # Trợ lý phân công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.3.0
+Cập nhật: 19/12/2026, phiên bản 1.4.0
+
+## Bản 1.4.0 (19/12/2026)
+
+- **Màu giao diện**: nút **Màu** ở góc trái dưới (hoặc phím `M`, hoặc mục Đơn vị và cài đặt) chọn một trong năm bộ màu: Xanh mực (mặc định), Xanh lục, Nâu gỗ, Xám than, Tối. Lựa chọn được nhớ trên máy này.
+- Sửa lỗi giao diện chưa đổi sau khi cài bản mới: khi bật lại, công cụ đưa thẻ công cụ cũ lên trước mà không tải lại, nên vẫn hiện giao diện cũ. Nay mỗi lần khởi động, công cụ thay thẻ cũ bằng thẻ mới.
 
 ## Bản 1.3.0 (19/12/2026, sau phản hồi sáng nay)
 

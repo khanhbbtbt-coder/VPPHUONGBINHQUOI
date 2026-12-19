@@ -512,13 +512,18 @@ def cong_mo(cong):
         return s.connect_ex(("127.0.0.1", cong)) == 0
 
 
-def mo_chrome():
-    """Mở cửa sổ Chrome riêng (QLVB + công cụ). Chrome đã mở thì chỉ đưa thẻ công cụ lên trước."""
+def mo_chrome(moi=False):
+    """Mở cửa sổ Chrome riêng (QLVB + công cụ). Chrome đã mở thì đưa thẻ công cụ lên trước.
+    moi=True (công cụ vừa khởi động, có thể là bản mới): thay thẻ công cụ cũ bằng thẻ mới, để không còn hiện giao diện cũ."""
     if cong_mo(CONG_CHROME):
         try:
             the = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{CONG_CHROME}/json/list", timeout=5).read())
             co = [t for t in the if t.get("type") == "page" and t.get("url", "").startswith(TRANG_CONG_CU)]
-            if co:
+            if co and moi:
+                urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{CONG_CHROME}/json/new?{TRANG_CONG_CU}", method="PUT"), timeout=5)
+                for t in co:
+                    urllib.request.urlopen(f"http://127.0.0.1:{CONG_CHROME}/json/close/{t['id']}", timeout=5)
+            elif co:
                 urllib.request.urlopen(f"http://127.0.0.1:{CONG_CHROME}/json/activate/{co[0]['id']}", timeout=5)
             else:
                 urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{CONG_CHROME}/json/new?{TRANG_CONG_CU}", method="PUT"), timeout=5)
@@ -1006,7 +1011,7 @@ if __name__ == "__main__":
     if not KIEM_THU:
         tao_loi_tat()
         if "--khong-mo" not in sys.argv:
-            mo_chrome()
+            mo_chrome(moi=True)
         threading.Thread(target=vong_tu_dong, daemon=True).start()
         threading.Thread(target=vong_cap_nhat, daemon=True).start()
     elif os.environ.get("TLCV_HTML_GIA"):
