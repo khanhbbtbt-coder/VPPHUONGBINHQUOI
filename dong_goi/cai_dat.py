@@ -95,6 +95,7 @@ def cai(bao=print):
         sh = win32com.client.Dispatch("WScript.Shell")
         tao_lnk(sh.SpecialFolders("Desktop"))
         tao_lnk(sh.SpecialFolders("Programs"))
+        tao_lnk(sh.SpecialFolders("Startup"))  # tự bật khi đăng nhập Windows; tắt được trong Cài đặt của công cụ
         dang_ky_go_cai_dat()
     bao("Đã cài xong.")
 

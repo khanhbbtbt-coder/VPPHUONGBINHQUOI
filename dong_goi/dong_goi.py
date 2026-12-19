@@ -44,7 +44,7 @@ def main():
     with open(os.path.join(GOC, "cau_hinh", "logo.b64"), encoding="ascii") as f:
         Image.open(io.BytesIO(base64.b64decode(f.read()))).save(os.path.join(XAY, "logo.ico"), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     # 1. chương trình
-    chay("--noconfirm", "--clean", "--onedir", "--console", "--name", "TroLyPhanCongVan", "--icon", "logo.ico",
+    chay("--noconfirm", "--clean", "--onedir", "--windowed", "--name", "TroLyPhanCongVan", "--icon", "logo.ico",
          "--distpath", os.path.join(XAY, "dist"), "--workpath", os.path.join(XAY, "build"), "--specpath", XAY,
          "--paths", DG, "--hidden-import", "phu_thuoc", "--collect-all", "playwright", "--collect-data", "docx",
          "--exclude-module", "tkinter", "--exclude-module", "matplotlib", "--exclude-module", "numpy",

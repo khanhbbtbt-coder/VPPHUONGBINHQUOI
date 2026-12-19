@@ -91,6 +91,8 @@ try:
     kt("danh sách người nhận có trong dữ liệu trả về",json.loads(goi("GET","/api/ds",h=K)[1])["nguoi_nhan"]==[])
     kt("đổi hồ sơ ghi vào thiết lập",J("/api/ho-so",{"ho_so":"ban"})[0]==200 and json.load(open(t+"/tl.json"))["ho_so"]=="ban")
     kt("hồ sơ lạ bị từ chối",J("/api/ho-so",{"ho_so":"x"})[0]==400)
+    kt("tắt công cụ cần khóa phiên",goi("POST","/api/tat",b"{}")[0]==403 and p.poll() is None)
+    kt("nút Tắt công cụ: trả lời rồi thoát hẳn",J("/api/tat",{})[0]==200 and p.wait(timeout=10)==0)
 finally:
     p.terminate(); p.wait(); shutil.rmtree(t,ignore_errors=True)
 print("Số mục hỏng:",loi); sys.exit(bool(loi))

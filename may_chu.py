@@ -397,8 +397,8 @@ def keo_ngay():
         except ket_noi_qlvb.LoiKetNoi as e:
             KEO.update(loai=e.ma, moi=0, thong_diep=str(e))
         except Exception as e:
-            print("Lỗi khi lấy từ QLVB:", type(e).__name__, e, file=sys.stderr)
-            KEO.update(loai="loi", moi=0, thong_diep="Lỗi khi lấy từ QLVB. Xem cửa sổ dòng lệnh của công cụ.")
+            ghi_loi_he_thong(type(e), e, e.__traceback__)
+            KEO.update(loai="loi", moi=0, thong_diep="Lỗi khi lấy từ QLVB. Chi tiết ghi trong tệp loi.txt của thư mục dữ liệu.")
         finally:
             KEO.update(dang_chay=False, lan=KEO["lan"] + 1, luc=datetime.now().strftime("%H:%M ngày %d/%m"))
             ghi_nhat_ky(f"{KEO['loai']} | {KEO['thong_diep']}")
@@ -463,8 +463,8 @@ def dien_san_ngay(i):
         except ket_noi_qlvb.LoiKetNoi as e:
             DIEN.update(loai=e.ma, thong_diep=str(e))
         except Exception as e:
-            print("Lỗi khi điền sẵn:", type(e).__name__, e, file=sys.stderr)
-            DIEN.update(loai="loi", thong_diep="Lỗi khi điền sẵn trên QLVB. Xem cửa sổ dòng lệnh của công cụ.")
+            ghi_loi_he_thong(type(e), e, e.__traceback__)
+            DIEN.update(loai="loi", thong_diep="Lỗi khi điền sẵn trên QLVB. Chi tiết ghi trong tệp loi.txt của thư mục dữ liệu.")
         finally:
             DIEN.update(dang_chay=False, lan=DIEN["lan"] + 1)
             ghi_nhat_ky(f"dien_san | {DIEN['loai']}")
@@ -675,7 +675,7 @@ def lenh_chay():
 
 def khoi_dong_lai(giam_sat=True):
     """Chạy tiến trình mới (đợi cổng trống), kèm tiến trình canh chừng, rồi thoát tiến trình hiện tại."""
-    an = 0x08000000 if KIEM_THU else 0x10  # kiểm thử: không hiện cửa sổ; dùng thật: cửa sổ dòng lệnh mới
+    an = 0x08000000 if (KIEM_THU or getattr(sys, "frozen", False)) else 0x10  # bản cài chạy nền; bản mã nguồn: cửa sổ dòng lệnh mới
     si = subprocess.STARTUPINFO()
     if not KIEM_THU:
         si.dwFlags |= 1
@@ -840,9 +840,9 @@ class XuLy(BaseHTTPRequestHandler):
             self._gui(400, dict(loi=str(e)))
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
             self._gui(400, dict(loi="Dữ liệu gửi lên không hợp lệ."))
-        except Exception as e:
-            print("Lỗi:", type(e).__name__, e, file=sys.stderr)
-            self._gui(500, dict(loi="Có lỗi trong công cụ. Xem cửa sổ dòng lệnh."))
+        except Exception:
+            ghi_loi_he_thong(*sys.exc_info())
+            self._gui(500, dict(loi="Có lỗi trong công cụ. Chi tiết ghi trong tệp loi.txt của thư mục dữ liệu."))
 
     def do_GET(self):
         u = urlparse(self.path)
@@ -926,6 +926,10 @@ class XuLy(BaseHTTPRequestHandler):
                         os.remove(p)
                     return dict(ok=True)
                 raise Loi("Không có chức năng này.")
+            if d == "/api/tat":  # nút Tắt công cụ: trả lời xong mới thoát
+                ghi_nhat_ky("tat | người dùng tắt công cụ")
+                threading.Timer(0.6, lambda: os._exit(0)).start()
+                return dict(ok=True)
             if d == "/api/mo-chrome":
                 if not KIEM_THU:
                     mo_chrome()
@@ -950,6 +954,27 @@ class XuLy(BaseHTTPRequestHandler):
         self._chay(lam)
 
 
+def ghi_loi_he_thong(loai, gia_tri, tb):
+    """Bản cài chạy nền, không có cửa sổ dòng lệnh: mọi lỗi bất ngờ được ghi ra du_lieu/loi.txt."""
+    import traceback
+    try:
+        os.makedirs(DU_LIEU_GOC, exist_ok=True)
+        p = os.path.join(DU_LIEU_GOC, "loi.txt")
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(f"--- {datetime.now().isoformat(timespec='seconds')} phiên bản {PHIEN_BAN}\n" + "".join(traceback.format_exception(loai, gia_tri, tb)) + "\n")
+        if os.path.getsize(p) > 1_000_000:
+            with open(p, encoding="utf-8") as f:
+                cuoi = f.read()[-500_000:]
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(cuoi)
+    except OSError:
+        pass
+
+
+sys.excepthook = ghi_loi_he_thong
+threading.excepthook = lambda a: ghi_loi_he_thong(a.exc_type, a.exc_value, a.exc_traceback)
+
+
 if __name__ == "__main__":
     if "--sau-cap-nhat" in sys.argv:  # vừa cập nhật: đợi tiến trình cũ trả cổng
         for _ in range(60):
@@ -969,7 +994,15 @@ if __name__ == "__main__":
         if not KIEM_THU:
             mo_chrome()
         sys.exit(0)
-    print(f"Trợ lý phân công văn {PHIEN_BAN} đang chạy tại {TRANG_CONG_CU}  (hồ sơ: {HO_SO[ho_so()]})\nĐóng cửa sổ này để tắt.")
+    if getattr(sys, "frozen", False) and not KIEM_THU:  # bản cài: giấu cửa sổ dòng lệnh (bộ cài cũ còn có), đóng nhầm là mất kết nối
+        try:
+            import ctypes
+            cs = ctypes.windll.kernel32.GetConsoleWindow()
+            if cs:
+                ctypes.windll.user32.ShowWindow(cs, 0)
+        except Exception:
+            pass
+    print(f"Trợ lý phân công văn {PHIEN_BAN} đang chạy tại {TRANG_CONG_CU}  (hồ sơ: {HO_SO[ho_so()]})\nĐóng cửa sổ này hoặc bấm Tắt công cụ trong giao diện để tắt.")
     if not KIEM_THU:
         tao_loi_tat()
         if "--khong-mo" not in sys.argv:

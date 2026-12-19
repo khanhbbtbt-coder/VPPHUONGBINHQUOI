@@ -1,6 +1,16 @@
 # Trợ lý phân công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.2.0
+Cập nhật: 19/12/2026, phiên bản 1.3.0
+
+## Bản 1.3.0 (19/12/2026, sau phản hồi sáng nay)
+
+- **Mất kết nối với công cụ**: nguyên nhân là bản cài 1.2.0 chạy kèm một cửa sổ dòng lệnh thu nhỏ, đóng cửa sổ đó là tắt máy chủ (nhật ký trên máy dừng lúc 08:32). Từ 1.3.0 công cụ **chạy nền, không có cửa sổ dòng lệnh**; muốn tắt thì bấm **Tắt công cụ** ở góc trái dưới. Nếu công cụ bị tắt hoặc đang khởi động lại, trang hiện thanh đỏ **Mất kết nối với công cụ** và **tự kết nối lại** khi công cụ chạy, không cần tải lại trang. Lỗi bất ngờ được ghi vào `loi.txt` trong thư mục dữ liệu.
+- **Nút cập nhật luôn hiện** ở góc trái dưới: **Kiểm tra cập nhật**, khi có bản mới đổi thành **Cập nhật lên x.y.z** (màu vàng). Trang chủ có thẻ **Phần mềm** với cùng nút đó.
+- **Bấm logo về Trang chủ** (hoặc phím `H`). Trang chủ cho biết số văn bản chờ duyệt, những văn bản khẩn, quá hạn, chờ chuyển, cần đôn đốc (bấm vào là mở đúng nhóm), danh sách **Cần xử lý trước**, bảng **Theo đơn vị**, trạng thái kết nối QLVB.
+- **Giao diện mới**: cột điều hướng màu mực xanh có logo; nhóm văn bản nằm ngay dưới mục Hàng chờ; **Phiếu xử lý văn bản đến** trình bày như tờ phiếu giấy, có dấu đỏ **Đã duyệt** / **Đã chuyển** kèm ngày.
+- Bộ cài mới tự bật công cụ khi đăng nhập Windows (tắt được ở **Đơn vị và cài đặt**).
+
+Máy đang dùng bản cài 1.2.0 sẽ thấy thanh **Có phiên bản mới 1.3.0** khoảng 20 giây sau khi mở công cụ; bấm **Cập nhật ngay** là xong, không cần cài lại. Bản cài 1.3.0 (tệp trên màn hình nền) chỉ cần cho máy mới.
 
 ## 0. Báo cáo đêm 18–19/12/2026 và việc cần làm sáng nay
 
@@ -60,7 +70,7 @@ Trong đêm, tôi không đăng nhập QLVB, không bấm Chuyển hay nút gử
 
 Bấm lối tắt **Trợ lý phân công văn** ngoài màn hình nền. Công cụ:
 
-1. bật máy chủ nội bộ (cửa sổ dòng lệnh thu nhỏ, đóng cửa sổ đó là tắt công cụ);
+1. bật máy chủ nội bộ, chạy nền (tắt bằng nút **Tắt công cụ** ở góc trái dưới của giao diện);
 2. mở một cửa sổ Chrome riêng gồm thẻ QLVB và thẻ công cụ;
 3. cứ 10 phút (đổi được: 5 đến 60 phút) tự lấy danh sách văn bản chờ xử lý, và lấy ngay khi bạn bấm **Lấy văn bản mới**. Việc đọc diễn ra trên **một thẻ QLVB riêng của công cụ**; thẻ QLVB bạn đang làm việc không bị đụng tới;
 4. chấm đề xuất đơn vị chủ trì, phối hợp; văn bản mới hiện ngay ở mục Hàng chờ, kèm thông báo trên màn hình nếu bạn bấm **Bật thông báo**;
@@ -70,11 +80,11 @@ Muốn công cụ tự bật khi đăng nhập Windows: mục **Đơn vị và c
 
 Việc duy nhất bạn phải làm bằng tay: **đăng nhập QLVB** khi công cụ báo "QLVB đang chờ đăng nhập". Tài khoản, mật khẩu và mã xác nhận là của bạn, công cụ không nhập thay.
 
-Màn hình **Hàng chờ** gồm ba phần: cột nhóm bên trái (chờ duyệt, khẩn, theo đơn vị đề xuất, đã quyết định), danh sách văn bản ở giữa (dải số liệu ở trên, sắp xếp theo hạn, ngày nhận hoặc nơi gửi) và **Phiếu xử lý văn bản đến** bên phải. Trích yếu hiện bằng phông của văn bản hành chính để dễ đọc như bản giấy.
+Mở công cụ là vào **Trang chủ** (bấm logo để quay lại bất cứ lúc nào). Màn hình **Hàng chờ** gồm: các nhóm văn bản ngay dưới mục Hàng chờ ở cột trái (chờ duyệt, khẩn, quá hạn, theo đơn vị đề xuất, đã quyết định), danh sách văn bản ở giữa (sắp xếp theo hạn, ngày nhận hoặc nơi gửi) và **Phiếu xử lý văn bản đến** bên phải. Trích yếu hiện bằng phông của văn bản hành chính để dễ đọc như bản giấy.
 
 Xử lý nhiều văn bản một lần: tích ô ở đầu dòng (hoặc bấm **Chọn các mục khớp rõ**), rồi **Duyệt theo đề xuất** hoặc **Giao chủ trì cho** một đơn vị.
 
-Phím tắt (bấm `?` để xem): `↑` `↓` đổi văn bản, `1` đến `9` chọn đơn vị chủ trì, `Ctrl+Enter` duyệt, `X` đánh dấu chọn, `/` tìm, `Esc` bỏ chọn. Nút **Duyệt và điền sẵn** duyệt rồi mở luôn hộp chuyển trên QLVB.
+Phím tắt (bấm `?` để xem): `H` về trang chủ, `↑` `↓` đổi văn bản, `1` đến `9` chọn đơn vị chủ trì, `Ctrl+Enter` duyệt, `X` đánh dấu chọn, `/` tìm, `Esc` bỏ chọn. Nút **Duyệt và điền sẵn** duyệt rồi mở luôn hộp chuyển trên QLVB.
 
 Sau khi duyệt: bấm **Chép ý kiến**, dán vào ô ý kiến khi chuyển trên QLVB. Không cần bấm **Đã chuyển trên QLVB** nữa: lần tự lấy kế tiếp công cụ tự nhận biết. Cuối ngày bấm **Xuất Excel**.
 
@@ -95,7 +105,7 @@ Trên QLVB, công cụ chỉ điều hướng danh sách: bấm menu Văn bản 
 
 ### Cập nhật phiên bản
 
-Mục **Đơn vị và cài đặt → Tự động và phiên bản**: xem phiên bản đang dùng, bấm **Kiểm tra phiên bản mới**, hoặc **Quay lại phiên bản trước**. Công cụ tự kiểm tra 6 giờ một lần (tắt được). Khi có bản mới, đầu trang hiện thanh **Có phiên bản mới… Cập nhật ngay**.
+Góc trái dưới của giao diện luôn có phiên bản đang dùng và nút **Kiểm tra cập nhật** (có bản mới thì thành **Cập nhật lên x.y.z**). Mục **Đơn vị và cài đặt → Tự động và phiên bản** có thêm **Quay lại phiên bản trước**. Công cụ tự kiểm tra 6 giờ một lần (tắt được). Khi có bản mới, đầu trang hiện thanh **Có phiên bản mới… Cập nhật ngay**.
 
 Cách cập nhật an toàn:
 - chỉ đọc tệp công khai trên kho GitHub của công cụ; không gửi văn bản, quyết định hay cấu hình nào của bạn;

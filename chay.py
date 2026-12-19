@@ -2,7 +2,7 @@
 
 Bộ cài chứa sẵn Python và thư viện; mã của công cụ (may_chu.py, giao_dien.html, ...) nằm cạnh tệp .exe
 để phần tự cập nhật thay được mà không cần cài lại.
-  TroLyPhanCongVan.exe                 -> chạy công cụ
+  TroLyPhanCongVan.exe                 -> chạy công cụ (chạy nền, không có cửa sổ dòng lệnh; tắt bằng nút Tắt công cụ)
   TroLyPhanCongVan.exe --chay-tep X.py -> chạy một tệp Python (dùng cho tiến trình canh chừng khi cập nhật)
   TroLyPhanCongVan.exe --go-cai-dat    -> gỡ cài đặt (Windows gọi lệnh này từ mục Gỡ cài đặt)
 """
@@ -17,7 +17,20 @@ LOI_TAT = "Trợ lý phân công văn.lnk"
 
 
 def _chu_tieng_viet():
-    """Bản đóng gói không có -X utf8: đặt cửa sổ dòng lệnh và luồng in sang UTF-8 để in được tiếng Việt."""
+    """Bản đóng gói chạy nền, không có cửa sổ dòng lệnh (sys.stdout là None): ghi mọi dòng in ra tệp chay.txt
+    trong thư mục dữ liệu, để lệnh print không làm sập công cụ. Có cửa sổ thì đặt UTF-8 để in được tiếng Việt."""
+    if sys.stdout is None or sys.stderr is None:
+        thu_muc = os.path.join(os.environ.get("TLCV_GOC_DU_LIEU") or os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), MA), "du_lieu")
+        try:
+            os.makedirs(thu_muc, exist_ok=True)
+            p = os.path.join(thu_muc, "chay.txt")
+            if os.path.exists(p) and os.path.getsize(p) > 500_000:
+                os.replace(p, p + ".cu")
+            tep = open(p, "a", encoding="utf-8", errors="replace", buffering=1)
+        except OSError:
+            tep = open(os.devnull, "w", encoding="utf-8")
+        sys.stdout = sys.stdout or tep
+        sys.stderr = sys.stderr or tep
     try:
         import ctypes
         ctypes.windll.kernel32.SetConsoleOutputCP(65001)
