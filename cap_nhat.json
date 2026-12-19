@@ -1,10 +1,10 @@
 {
- "phien_ban": "1.8.1",
+ "phien_ban": "1.8.2",
  "ngay": "19/12/2026",
- "ghi_chu": "Tóm tắt nội dung nổi bật hơn: dải nền vàng có nhãn trong danh sách, khung riêng chữ lớn trên phiếu xử lý; trích yếu đậm hơn",
+ "ghi_chu": "Sửa lỗi chạy hai bản cùng lúc trên Windows (chiếm cổng độc quyền); bản cũ không còn trả lời trang sau khi cập nhật",
  "ban_cai_toi_thieu": "",
  "tep": {
-  "KE-HOACH.md": "0bca24af6236ab2c1f578ecdc55fd42957efa235e0dc47ccd4e0159dd45a54e4",
+  "KE-HOACH.md": "fd8ed815c03a376d5b4cdff7b3d8bd8b332c1dfd4c65b55ea4b92cb41a19e3dd",
   "Khoi-dong.bat": "1a3d2b3c6ae646a426209b451fc53aa0b6a722bb7fb2a1fc67e87873a7637b7f",
   "README.md": "64fd021bb13770ef54ab87d4d1f6d491bbbfd07068372eea7dc532c2271dd67f",
   "cap_nhat.py": "e02aba66067875b664bd8c267ca1b45a3cd2250df2512bd5c55fcf91ea8150f7",
@@ -18,8 +18,8 @@
   "dang_nhap.py": "251e2f5cbbfaeade65ca19ea8d9357bcc00237f93b5f76f1b45108cf5728d3ed",
   "giao_dien.html": "bf5ea250e795a93e44404118ba8fd6d8d76eea89ad776f614268c9e209fd9dc9",
   "ket_noi_qlvb.py": "128e09977475c7dc03ad3c3dc822d56274c0d031640d185f5955e003464bdd0b",
-  "may_chu.py": "6524382a0a6ae5c8a88f5eb6c50a9bd685882762c762548617215b324851c04a",
-  "phien_ban.py": "5282fa3110228bd52c97ca2ecb056a0bc662e8356ae6026ff91982ae876ba0f5",
+  "may_chu.py": "25a3413d63b0a8afb1dd75ced8c07c4316450288499528a9bb179db1150f8667",
+  "phien_ban.py": "f95f994b082a9887ef241fc8348aa8bea8a84f81c9e29929bd74453bb8e936ca",
   "requirements.txt": "713237be2aa93be598a36a8189fa0a8fc5a7a881e3364ded7ab91c48450adc59",
   "xu_ly.py": "3501524e69fa55564efd558094505b4804190376f1054a5bdf7f6d9164acca18"
  }

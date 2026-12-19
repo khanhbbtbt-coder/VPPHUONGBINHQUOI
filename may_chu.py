@@ -1298,6 +1298,18 @@ def doc_excel(du_lieu):
         raise Loi("Không đọc được tệp Excel. Cần tệp .xlsx.")
 
 
+class MayChu(ThreadingHTTPServer):
+    """Chiếm cổng độc quyền. Mặc định HTTPServer bật SO_REUSEADDR; trên Windows tùy chọn đó cho phép tiến trình thứ hai
+    nghe cùng cổng, nên trước 1.8.2 bấm lối tắt khi công cụ đang chạy là có hai bản chạy song song (cùng tự lấy QLVB)."""
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 class XuLy(BaseHTTPRequestHandler):
     server_version, sys_version = "TLCV", ""
 
@@ -1535,7 +1547,7 @@ if __name__ == "__main__":
         tinh_lai()
     khoi_tao()
     try:
-        may = ThreadingHTTPServer(("127.0.0.1", CONG), XuLy)
+        may = MayChu(("127.0.0.1", CONG), XuLy)
     except OSError:
         print("Công cụ đang chạy sẵn.")
         if not KIEM_THU:

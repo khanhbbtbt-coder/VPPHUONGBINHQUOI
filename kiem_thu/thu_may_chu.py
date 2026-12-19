@@ -40,6 +40,10 @@ try:
     kt("phiên lưu dạng băm, không lưu mã phiên",os.path.exists(t+"/phien.json") and K["Cookie"].split("=",1)[1] not in open(t+"/phien.json").read())
     J=lambda d,x:(lambda r:(r[0],json.loads(r[1])))(goi("POST",d,json.dumps(x).encode(),K))
     ds=lambda:json.loads(goi("GET","/api/ds",h=K)[1])["ds"]
+    p2=subprocess.Popen([sys.executable,g+"/may_chu.py","--khong-mo"],env={**os.environ,"TLCV_DU_LIEU":t,"TLCV_CAU_HINH":t+"/dv.json","TLCV_CONG":"8799","PYTHONUTF8":"1","TLCV_THIET_LAP":t+"/tl.json","TLCV_TAI_KHOAN":t+"/tk.json"},stdout=subprocess.DEVNULL)
+    try: ma2=p2.wait(timeout=30)
+    except subprocess.TimeoutExpired: p2.kill(); ma2=None
+    kt("mở thêm bản thứ hai khi đang chạy: bản đó tự thoát, không nghe chung cổng",ma2==0)
     kt("thiếu khóa thì từ chối",goi("GET","/api/ds",h={"Cookie":K["Cookie"]})[0]==403)
     kt("sai Host thì từ chối",goi("GET","/",host="evil.example")[0]==403)
     cv=tep("ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH","SỞ NỘI VỤ","Số: 1234/SNV-TĐKT","V/v xét khen thưởng năm 2026","Thành phố Hồ Chí Minh, ngày 10 tháng 12 năm 2026","Kính gửi: Ủy ban nhân dân các phường, xã, đặc khu.","Căn cứ Luật Thi đua, khen thưởng ngày 15 tháng 6 năm 2022;","Sở Nội vụ đề nghị Ủy ban nhân dân các phường báo cáo kết quả về Sở trước ngày 25 tháng 12 năm 2026.")

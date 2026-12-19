@@ -1,8 +1,12 @@
 # Trợ lý công văn, phường Bình Quới
 
-Cập nhật: 19/12/2026, phiên bản 1.8.1
+Cập nhật: 19/12/2026, phiên bản 1.8.2
 
 Phát triển bởi Lê Duy Khánh, Phòng HCTH Ban QLDA ĐTXD phường Bình Quới.
+
+## Bản 1.8.2 (19/12/2026)
+
+- **Sửa lỗi chạy hai bản cùng lúc.** Trên Windows, máy chủ của các bản trước bật chế độ dùng lại cổng, nên bước "công cụ đang chạy sẵn thì không mở thêm" không bao giờ chặn được: bấm lối tắt (hoặc tự bật cùng Windows) khi công cụ đang chạy là có thêm một bản chạy song song, cùng tự lấy văn bản từ QLVB, và sau khi cập nhật bản cũ có thể vẫn trả lời trang. Ngày 19/12 máy của Văn phòng có lúc chạy song song bản 1.8.0 và 1.8.1 vì lỗi này. Từ 1.8.2 công cụ chiếm cổng độc quyền; mở thêm thì bản mới tự thoát và chỉ đưa cửa sổ đang có lên trước.
 
 ## Bản 1.8.1 (19/12/2026)
 
